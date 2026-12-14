@@ -10,7 +10,8 @@ export async function GET(){
  if(user.role!=="patient")return NextResponse.json({success:false,error:"PATIENT_PORTAL_ONLY"},{status:403});
  const {rows}=await query(
   `SELECT a.id,a.booking_reference AS "bookingReference",a.appointment_date AS date,a.appointment_time AS time,a.reason,a.patient_message AS message,a.status,
-          a.created_at AS "createdAt",a.doctor_id AS "doctorId",d.full_name AS "doctorName",d.specialization,dep.name AS department
+          a.created_at AS "createdAt",a.doctor_id AS "doctorId",d.full_name AS "doctorName",d.specialization,dep.name AS department,
+          COALESCE((SELECT json_agg(json_build_object('body',m.body,'createdAt',m.created_at) ORDER BY m.created_at DESC) FROM appointment_memos m WHERE m.appointment_id=a.id AND m.visibility='patient_visible'),'[]'::json) AS "patientMemos"
    FROM appointments a JOIN doctors d ON d.id=a.doctor_id JOIN departments dep ON dep.id=a.department_id
    WHERE a.patient_id=$1 ORDER BY a.appointment_date DESC,a.appointment_time DESC`,[user.id]);
  return NextResponse.json({success:true,data:rows});
