@@ -125,13 +125,3 @@ INSERT INTO departments (name,slug,description,icon) VALUES
 ('Dermatology','dermatology','Medical care for skin, hair and nail conditions.','scan-face'),
 ('General Surgery','general-surgery','Surgical consultations and specialist assessment.','activity')
 ON CONFLICT (slug) DO NOTHING;
-
-CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN NEW.updated_at = now(); RETURN NEW; END;
-$$;
-DROP TRIGGER IF EXISTS users_set_updated_at ON users;
-CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-DROP TRIGGER IF EXISTS doctors_set_updated_at ON doctors;
-CREATE TRIGGER doctors_set_updated_at BEFORE UPDATE ON doctors FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-DROP TRIGGER IF EXISTS appointments_set_updated_at ON appointments;
-CREATE TRIGGER appointments_set_updated_at BEFORE UPDATE ON appointments FOR EACH ROW EXECUTE FUNCTION set_updated_at();
