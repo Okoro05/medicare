@@ -68,14 +68,14 @@ export async function createAppointment(input: {
     );
     await client.query(
       `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
-       SELECT id,$1,'new_booking','New appointment request',$2,'appointment:'||$1::text||':staff:'||id::text
+       SELECT id,$1::uuid,'new_booking','New appointment request',$2,'appointment:'||$1::text||':staff:'||id::text
        FROM users WHERE is_active=true AND role IN ('admin','receptionist')
        ON CONFLICT(idempotency_key) DO NOTHING`,
       [appointment.id, "A new appointment request " + appointment.booking_reference + " needs review."]
     );
     await client.query(
       `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
-       SELECT user_id,$1,'new_booking','New appointment assigned',$2,'appointment:'||$1::text||':doctor:'||user_id::text
+       SELECT user_id,$1::uuid,'new_booking','New appointment assigned',$2,'appointment:'||$1::text||':doctor:'||user_id::text
        FROM doctors WHERE id=$3 AND user_id IS NOT NULL
        ON CONFLICT(idempotency_key) DO NOTHING`,
       [appointment.id, "You have a new appointment request " + appointment.booking_reference + ".", input.doctorId]
