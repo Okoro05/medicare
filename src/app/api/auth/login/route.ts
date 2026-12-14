@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   const ip = await clientIp();
   const email = parsed.data.email.toLowerCase();
   const accountKey = createHash("sha256").update(email).digest("hex");
-  const ipAllowed = await enforceRateLimit("login:ip:" + ip, 30, 900);
+  const ipAllowed = await enforceRateLimit("login:ip:" + ip, 120, 900);
   const accountAllowed = await enforceRateLimit("login:account:" + accountKey, 8, 900);
   if (!ipAllowed || !accountAllowed) return NextResponse.json({ success: false, error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": "900" } });
   const { rows } = await query<{ id: string; password_hash: string; role: string; is_active: boolean }>("SELECT id,password_hash,role,is_active FROM users WHERE email=$1", [email]);
