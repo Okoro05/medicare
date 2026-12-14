@@ -5,6 +5,11 @@ node_modules
 .vercel
 .env
 .env.*
+!.env.example
 coverage
 legacy
+docs
+tests
+playwright-report
+test-results
 *.log
