@@ -6,7 +6,7 @@ import {assertSameOrigin,audit,currentUser} from "@/lib/security";
 
 const schema=z.discriminatedUnion("action",[
  z.object({action:z.literal("cancel"),reason:z.string().trim().max(500).optional()}),
- z.object({action:z.literal("reschedule"),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),time:z.string().regex(/^\d{2}:\d{2}$/)})
+ z.object({action:z.literal("reschedule"),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+"T00:00:00.000Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}),time:z.string().regex(/^\d{2}:\d{2}$/)})
 ]);
 export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:string}>}){
  if(!await assertSameOrigin())return NextResponse.json({success:false,error:"ORIGIN_NOT_ALLOWED"},{status:403});
