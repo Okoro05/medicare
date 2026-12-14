@@ -18,6 +18,7 @@ function createPool() {
 export const db = globalForPg.medicarePool ?? createPool();
 if (process.env.NODE_ENV !== "production") globalForPg.medicarePool = db;
 
-export async function query<T extends Record<string, unknown> = Record<string, unknown>>(text: string, values: unknown[] = []) {
-  return db.query<T>(text, values);
+export async function query<T = Record<string, unknown>>(text: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number | null }> {
+  const result = await db.query(text, values);
+  return result as unknown as { rows: T[]; rowCount: number | null };
 }
