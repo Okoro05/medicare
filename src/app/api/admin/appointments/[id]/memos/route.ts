@@ -20,6 +20,15 @@ export async function POST(request:NextRequest,{params}:{params:Promise<{id:stri
  const {id}=await params;const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({success:false,error:"INVALID_INPUT"},{status:400});
  const exists=await query("SELECT id FROM appointments WHERE id=$1 AND ($2 <> 'doctor' OR doctor_id=$3)",[id,user.role,user.doctorId]);if(!exists.rows[0])return NextResponse.json({success:false,error:"NOT_FOUND"},{status:404});
  const {rows}=await query("INSERT INTO appointment_memos(appointment_id,author_id,body,visibility) VALUES($1,$2,$3,$4) RETURNING id,body,visibility,created_at AS \"createdAt\"",[id,user.id,parsed.data.body,parsed.data.visibility]);
+ if(parsed.data.visibility==="patient_visible"){
+  await query(
+   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+    SELECT patient_id,$1,'appointment_memo','New appointment note',$2,'appointment:'||$1::text||':memo:'||$3
+    FROM appointments WHERE id=$1
+    ON CONFLICT(idempotency_key) DO NOTHING`,
+   [id,"A new note has been added to your appointment.",rows[0].id]
+  );
+ }
  await audit(user.id,"APPOINTMENT_MEMO_ADDED","appointment",id,{visibility:parsed.data.visibility});
  return NextResponse.json({success:true,data:rows[0]},{status:201});
 }
