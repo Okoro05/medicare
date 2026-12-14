@@ -1,0 +1,8 @@
+"use client";
+import {useEffect,useState} from "react";
+type Entry={id:string;action:string;entityType:string;entityId:string|null;metadata:Record<string,unknown>;createdAt:string;actor:string|null};
+export default function AuditPage(){
+ const [items,setItems]=useState<Entry[]>([]);const [error,setError]=useState("");
+ useEffect(()=>{fetch("/api/admin/audit-logs").then(r=>r.json()).then(v=>{if(v.success)setItems(v.data??[]);else setError("Audit history is restricted to administrators.");}).catch(()=>setError("Could not load audit history."));},[]);
+ return <><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-brand-700">Governance</p><h1 className="mt-2 text-3xl font-semibold text-support">Audit trail</h1><p className="mt-2 text-sm text-slate-500">A record of important account and appointment actions.</p></div>{error&&<p className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">{error}</p>}<div className="surface mt-6 overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-4">Action</th><th className="p-4">Actor</th><th className="p-4">Record</th><th className="p-4">Time</th></tr></thead><tbody>{items.map(x=><tr key={x.id} className="border-t border-slate-100"><td className="p-4 font-semibold">{x.action.replaceAll("_"," ")}</td><td className="p-4">{x.actor??"System"}</td><td className="p-4 text-slate-500">{x.entityType} · {x.entityId??"—"}</td><td className="p-4 text-slate-500">{new Date(x.createdAt).toLocaleString()}</td></tr>)}</tbody></table>{items.length===0&&!error&&<p className="p-8 text-center text-sm text-slate-500">No audit events have been recorded.</p>}</div></>;
+}
