@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { db, query } from "@/lib/db";
 
@@ -107,7 +107,9 @@ export async function enforceRateLimit(key: string, limit: number, seconds: numb
   void cleanupExpiredSecurityRows();
   // Persist only a one-way identifier. Rate-limit keys contain client IPs and,
   // for account-scoped limits, derived account identifiers.
-  const rateKey = createHash("sha256").update(key).digest("hex");
+  const hashSecret = process.env.RATE_LIMIT_HASH_SECRET || process.env.DATABASE_URL;
+  if (!hashSecret) throw new Error("A stable rate-limit hashing secret is required.");
+  const rateKey = createHmac("sha256", hashSecret).update(key).digest("hex");
   const { rows } = await query<{ count: number }>(
     `INSERT INTO rate_limits (rate_key, window_started_at, request_count)
      VALUES ($1, now(), 1)
