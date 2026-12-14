@@ -66,3 +66,44 @@ export async function createAppointment(input: {
     client.release();
   }
 }
+export async function rescheduleAppointment(input: { id:string; patientId:string; date:string; time:string }) {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const existing = await client.query<{doctor_id:string;status:string}>(
+      `SELECT doctor_id,status FROM appointments
+       WHERE id=$1 AND patient_id=$2
+         AND ((appointment_date + appointment_time) AT TIME ZONE 'Africa/Lagos') > now() + interval '24 hours'
+       FOR UPDATE`,
+      [input.id,input.patientId]
+    );
+    if (!existing.rows[0]) throw new Error("RESCHEDULE_NOT_ALLOWED");
+    if (!["pending","confirmed"].includes(existing.rows[0].status)) throw new Error("RESCHEDULE_NOT_ALLOWED");
+    const slot = await client.query(
+      `SELECT id FROM doctor_availability
+       WHERE doctor_id=$1
+         AND day_of_week=EXTRACT(DOW FROM $2::date)::int
+         AND is_active=true
+         AND start_time <= $3::time
+         AND end_time > ($3::time + interval '1 minute')
+         AND MOD(EXTRACT(EPOCH FROM ($3::time-start_time))/60,slot_minutes)=0
+       LIMIT 1`,
+      [existing.rows[0].doctor_id,input.date,input.time]
+    );
+    if (!slot.rows[0]) throw new Error("INVALID_APPOINTMENT_SLOT");
+    const updated = await client.query(
+      `UPDATE appointments SET appointment_date=$3,appointment_time=$4,status='pending'
+       WHERE id=$1 AND patient_id=$2
+       RETURNING id,booking_reference,status,appointment_date,appointment_time`,
+      [input.id,input.patientId,input.date,input.time]
+    );
+    await client.query("COMMIT");
+    return updated.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    if ((error as {code?:string}).code === "23505") throw new Error("SLOT_ALREADY_BOOKED");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
