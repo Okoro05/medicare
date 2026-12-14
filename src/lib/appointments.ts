@@ -1,13 +1,13 @@
 import { db, query } from "@/lib/db";
+import { randomBytes } from "node:crypto";
 
 export const TIME_ZONE = "Africa/Lagos";
 export const APPOINTMENT_STATUSES = ["pending","confirmed","checked_in","completed","cancelled","no_show"] as const;
 export type AppointmentStatus = typeof APPOINTMENT_STATUSES[number];
 
 export function makeBookingReference() {
-  const date = new Date();
-  const day = date.toISOString().slice(2,10).replaceAll("-","");
-  const random = Math.random().toString(36).slice(2,7).toUpperCase();
+  const day = new Intl.DateTimeFormat("en-CA",{timeZone:TIME_ZONE}).format(new Date()).slice(2).replaceAll("-","");
+  const random = randomBytes(3).toString("hex").toUpperCase().slice(0,5);
   return "MC-" + day + "-" + random;
 }
 
@@ -32,6 +32,11 @@ export async function listAvailableSlots(doctorId: string, date: string) {
       if (!occupied.has(value)) slots.push(value);
       minute += window.slot_minutes;
     }
+  }
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:TIME_ZONE}).format(new Date());
+  if(date===today){
+    const now=new Intl.DateTimeFormat("en-GB",{timeZone:TIME_ZONE,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+    return slots.filter(slot=>slot>now);
   }
   return slots;
 }
