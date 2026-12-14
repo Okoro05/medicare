@@ -90,7 +90,23 @@ export async function assertSameOrigin() {
   return true;
 }
 
+let lastSecurityCleanupAt = 0;
+const SECURITY_CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
+async function cleanupExpiredSecurityRows() {
+  const now = Date.now();
+  if (now - lastSecurityCleanupAt < SECURITY_CLEANUP_INTERVAL_MS) return;
+  lastSecurityCleanupAt = now;
+  try {
+    await query("DELETE FROM rate_limits WHERE window_started_at < now() - interval '24 hours'");
+    await query("DELETE FROM sessions WHERE expires_at < now() - interval '30 days' OR revoked_at < now() - interval '30 days'");
+  } catch (error) {
+    console.warn("[security_cleanup_failed]", error instanceof Error ? error.message : "Unknown error");
+  }
+}
+
 export async function enforceRateLimit(key: string, limit: number, seconds: number) {
+  void cleanupExpiredSecurityRows();
   // Persist only a one-way identifier. Rate-limit keys contain client IPs and,
   // for account-scoped limits, derived account identifiers.
   const rateKey = createHash("sha256").update(key).digest("hex");
