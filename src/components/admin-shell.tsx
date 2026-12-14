@@ -3,7 +3,7 @@ import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 type User={id:string;fullName:string;email:string;role:string}|null;
-const groups=[{label:"Workspace",items:[["/admin","Overview","▦"],["/admin/appointments","Appointments","▣"],["/admin/patients","Patients","♙"],["/admin/reports","Reports","▤"]]},{label:"Directory",items:[["/admin/doctors","Doctors","✚"],["/admin/departments","Departments","⌂"],["/admin/staff","Receptionists","♧"]]},{label:"Governance",items:[["/admin/audit","Audit trail","◷"]]}];
+const groups=[{label:"Workspace",items:[["/admin","Overview","▦"],["/admin/appointments","Appointments","▣"],["/admin/patients","Patients","♙"],["/admin/reports","Reports","▤"]]},{label:"Directory",items:[["/admin/doctors","Doctors","✚"],["/admin/departments","Departments","⌂"],["/admin/staff","Receptionists","♧"]]},{label:"Governance",items:[["/admin/audit","Audit trail","◷"],["/admin/system-health","System health","◉"]]}];
 export default function AdminShell({children}:{children:React.ReactNode}){
  const path=usePathname();const router=useRouter();const [user,setUser]=useState<User>(null);const [ready,setReady]=useState(false);const [mobile,setMobile]=useState(false);
  useEffect(()=>{if(path==="/admin/setup"||path.endsWith("/login"))return;let active=true;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(!active)return;const u=v.data as User;if(!u||!["admin","receptionist","doctor"].includes(u.role)){router.replace("/login");return;}setUser(u);setReady(true);}).catch(()=>router.replace("/login"));return()=>{active=false};},[path,router]);
