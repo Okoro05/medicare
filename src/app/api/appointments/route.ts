@@ -4,7 +4,7 @@ import {query} from "@/lib/db";
 import {createAppointment} from "@/lib/appointments";
 import {assertSameOrigin,audit,clientIp,currentUser,enforceRateLimit} from "@/lib/security";
 
-const schema=z.object({doctorId:z.string().uuid(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),time:z.string().regex(/^\d{2}:\d{2}$/),reason:z.string().trim().min(3).max(180),message:z.string().max(2000).optional()});
+const schema=z.object({doctorId:z.string().uuid(),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>{const d=new Date(v+"T00:00:00.000Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;}),time:z.string().regex(/^\d{2}:\d{2}$/),reason:z.string().trim().min(3).max(180),message:z.string().max(2000).optional()});
 export async function GET(){
  const user=await currentUser();if(!user)return NextResponse.json({success:false,error:"UNAUTHENTICATED"},{status:401});
  if(user.role!=="patient")return NextResponse.json({success:false,error:"PATIENT_PORTAL_ONLY"},{status:403});
