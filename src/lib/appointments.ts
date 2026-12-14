@@ -94,7 +94,7 @@ export async function rescheduleAppointment(input: { id:string; patientId:string
     const updated = await client.query(
       `UPDATE appointments SET appointment_date=$3,appointment_time=$4,status='pending'
        WHERE id=$1 AND patient_id=$2
-       RETURNING id,booking_reference,status,appointment_date,appointment_time`,
+       RETURNING id,booking_reference,status,appointment_date,appointment_time,doctor_id`,
       [input.id,input.patientId,input.date,input.time]
     );
     await client.query("COMMIT");
