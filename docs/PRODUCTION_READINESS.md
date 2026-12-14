@@ -33,6 +33,7 @@ This document separates implemented controls from deployment-time configuration 
 
 ## Capacity and traffic
 - PostgreSQL pool defaults to three connections per Vercel runtime instance and is clamped to 1–5 using DB_POOL_MAX. Calculate total potential connections as runtime instances multiplied by pool size, leaving headroom for migrations and administration.
+- The production Neon endpoint currently reports connection pooling disabled. Verify the pooled endpoint URL and test it before routing Vercel traffic through PgBouncer; do not assume pooling is active.
 - Prefer the Neon pooled connection endpoint for serverless traffic where supported. Keep migrations on a direct connection where required by Neon.
 - Monitor database connection saturation, query latency, Vercel function duration, 429 responses and 5xx responses during controlled load tests.
 - Account-based limits complement IP limits so shared campus or office networks are not the only identity boundary.
