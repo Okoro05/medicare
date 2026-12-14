@@ -61,8 +61,31 @@ export async function createAppointment(input: {
       "INSERT INTO appointments (booking_reference,patient_id,doctor_id,department_id,appointment_date,appointment_time,reason,patient_message) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,booking_reference,status,appointment_date,appointment_time",
       [reference,input.patientId,input.doctorId,doctor.rows[0].department_id,input.date,input.time,input.reason,input.message]
     );
+    const appointment = result.rows[0];
+    await client.query(
+      "INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key) VALUES($1,$2,'appointment_booked','Booking request received',$3,$4) ON CONFLICT(idempotency_key) DO NOTHING",
+      [input.patientId, appointment.id, "Your appointment request " + appointment.booking_reference + " has been received and is waiting for confirmation.", "appointment:" + appointment.id + ":patient:booked"]
+    );
+    await client.query(
+      `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+       SELECT id,$1,'new_booking','New appointment request',$2,'appointment:'||$1::text||':staff:'||id::text
+       FROM users WHERE is_active=true AND role IN ('admin','receptionist')
+       ON CONFLICT(idempotency_key) DO NOTHING`,
+      [appointment.id, "A new appointment request " + appointment.booking_reference + " needs review."]
+    );
+    await client.query(
+      `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+       SELECT user_id,$1,'new_booking','New appointment assigned',$2,'appointment:'||$1::text||':doctor:'||user_id::text
+       FROM doctors WHERE id=$3 AND user_id IS NOT NULL
+       ON CONFLICT(idempotency_key) DO NOTHING`,
+      [appointment.id, "You have a new appointment request " + appointment.booking_reference + ".", input.doctorId]
+    );
+    await client.query(
+      "INSERT INTO audit_logs(actor_user_id,action,entity_type,entity_id,metadata) VALUES($1,'APPOINTMENT_BOOKED','appointment',$2,$3::jsonb)",
+      [input.patientId, appointment.id, JSON.stringify({ bookingReference: appointment.booking_reference })]
+    );
     await client.query("COMMIT");
-    return result.rows[0];
+    return appointment;
   } catch (error) {
     await client.query("ROLLBACK");
     if ((error as {code?:string}).code === "23505") throw new Error("SLOT_ALREADY_BOOKED");
