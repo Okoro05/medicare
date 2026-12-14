@@ -12,6 +12,6 @@ export default function SiteHeader(){
  <button className="rounded-lg border px-3 py-2 text-sm md:hidden" aria-expanded={open} onClick={()=>setOpen(!open)}>Menu</button>
  <nav className={(open?"absolute left-0 right-0 top-full flex flex-col border-b bg-white p-4 shadow-lg":"hidden")+" gap-6 text-sm font-medium text-slate-600 md:static md:flex md:flex-row md:border-0 md:bg-transparent md:p-0 md:shadow-none"}>
  <Link href="/#departments" onClick={()=>setOpen(false)}>Departments</Link><Link href="/#doctors" onClick={()=>setOpen(false)}>Specialists</Link>
- {user?<><Link href={workspace}>My workspace</Link><button onClick={signOut} className="text-left">Sign out</button></>:<><Link href="/login">Sign in</Link><Link className="btn btn-primary py-2" href="/register">Create account</Link></>}
+ {user?<><Link href={workspace}>My workspace</Link><Link href="/notifications">Notifications</Link><button onClick={signOut} className="text-left">Sign out</button></>:<><Link href="/login">Sign in</Link><Link className="btn btn-primary py-2" href="/register">Create account</Link></>}
  </nav></div></header>;
 }
