@@ -35,7 +35,7 @@ export async function POST(request:NextRequest){
   await query(
    `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
     SELECT id,$1,'new_booking','New appointment request',$2,'appointment:'||$1::text||':staff:'||id::text
-    FROM users WHERE is_active=true AND role IN ('admin','super_admin','receptionist')
+    FROM users WHERE is_active=true AND role IN ('admin','receptionist')
     ON CONFLICT(idempotency_key) DO NOTHING`,
    [result.id,"A new appointment request "+result.booking_reference+" needs review."]
   );
