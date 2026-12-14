@@ -67,7 +67,7 @@ export async function requireUser() {
 }
 
 export function isStaff(role: UserRole) {
-  return role === "doctor" || role === "receptionist" || role === "admin" || role === "super_admin";
+  return role === "doctor" || role === "receptionist" || role === "admin";
 }
 
 export function isAdmin(role: UserRole) {
