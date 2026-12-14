@@ -1,10 +1,12 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { query } from "../src/lib/db";
 import { enforceRateLimit } from "../src/lib/security";
 
 async function main() {
   const rawKey = "ci-rate-limit:" + randomUUID();
-  const storedKey = createHash("sha256").update(rawKey).digest("hex");
+  const hashSecret = process.env.RATE_LIMIT_HASH_SECRET || process.env.DATABASE_URL;
+  if (!hashSecret) throw new Error("A stable rate-limit hashing secret is required.");
+  const storedKey = createHmac("sha256", hashSecret).update(rawKey).digest("hex");
   try {
     const first = await enforceRateLimit(rawKey, 2, 60);
     const second = await enforceRateLimit(rawKey, 2, 60);
