@@ -12,6 +12,7 @@ function authorized(request:NextRequest){
 }
 export async function GET(request:NextRequest){
  if(!authorized(request))return NextResponse.json({success:false,error:"UNAUTHORIZED"},{status:401});
+ const pruned=await query("DELETE FROM rate_limits WHERE window_started_at < now() - interval '48 hours' RETURNING rate_key");
  const tomorrow=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date(Date.now()+24*60*60*1000));
  const result=await query(
   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
@@ -24,5 +25,5 @@ export async function GET(request:NextRequest){
    RETURNING id`,
   [tomorrow]
  );
- return NextResponse.json({success:true,data:{remindersCreated:result.rows.length,appointmentDate:tomorrow}});
+ return NextResponse.json({success:true,data:{remindersCreated:result.rows.length,appointmentDate:tomorrow,rateLimitRowsPruned:pruned.rows.length}});
 }

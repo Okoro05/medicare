@@ -11,6 +11,7 @@
 - Public doctor, department and availability lookups have endpoint-specific limits.
 - Appointment booking retains patient-and-IP rate limiting.
 - Counters are stored in PostgreSQL, shared by concurrent serverless instances.
+- The daily appointment-reminder cron prunes expired rate-limit rows older than 48 hours.
 
 ## Caching
 - Department and doctor directory responses use short shared-cache lifetimes.
