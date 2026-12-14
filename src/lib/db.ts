@@ -24,6 +24,7 @@ function createPool() {
 }
 
 export const db = globalForPg.medicarePool ?? createPool();
+db.on("error", error => console.error("[medicare_pg_pool_error]", error));
 if (process.env.NODE_ENV !== "production") globalForPg.medicarePool = db;
 
 export async function query<T = any>(text: string, values: unknown[] = []): Promise<{ rows: T[]; rowCount: number | null }> {

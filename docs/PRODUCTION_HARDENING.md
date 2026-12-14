@@ -18,6 +18,10 @@
 - Availability responses use a short private cache lifetime because slots change as bookings are made.
 - Patient and staff data must never enter a shared public cache.
 
+## Runtime readiness
+- GET /api/health performs a lightweight PostgreSQL connectivity check and returns 503 when the database is unavailable.
+- The endpoint is suitable for an external uptime monitor. It exposes no connection strings or database metadata.
+
 ## Local Docker workflow
 1. Run docker compose up --build from the repository root.
 2. Open http://localhost:3000.
