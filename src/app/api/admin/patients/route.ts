@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {query} from "@/lib/db";
 import {currentUser,isAdmin} from "@/lib/security";
 export async function GET(request:NextRequest){
- const user=await currentUser();if(!user||!isAdmin(user.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:user?403:401});
+ const user=await currentUser();if(!user||!["admin","super_admin","receptionist"].includes(user.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:user?403:401});
  const search=request.nextUrl.searchParams.get("search")?.trim().slice(0,80);
  const values:unknown[]=[];let where="";
  if(search){values.push("%"+search+"%");where="AND (full_name ILIKE $1 OR email ILIKE $1 OR phone ILIKE $1)";}
