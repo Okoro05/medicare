@@ -31,7 +31,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
   await query(
    `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
     SELECT u.id,$1,'appointment_cancelled','Appointment cancelled',$2,'appointment:'||$1::text||':staff-cancelled:'||u.id::text
-    FROM users u WHERE u.is_active=true AND u.role IN ('admin','super_admin','receptionist')
+    FROM users u WHERE u.is_active=true AND u.role IN ('admin','receptionist')
     ON CONFLICT(idempotency_key) DO NOTHING`,
    [id,"Appointment "+rows[0].bookingReference+" was cancelled by the patient."]
   );
