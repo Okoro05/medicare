@@ -3,10 +3,15 @@ import { Pool } from "pg";
 const globalForPg = globalThis as unknown as { medicarePool?: Pool };
 
 function createPool() {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error("DATABASE_URL is not configured.");
+  const configuredUrl = process.env.DATABASE_URL;
+  if (!configuredUrl) throw new Error("DATABASE_URL is not configured.");
+  const databaseUrl = new URL(configuredUrl);
+  const sslMode = databaseUrl.searchParams.get("sslmode")?.toLowerCase();
+  if (sslMode && ["prefer", "require", "verify-ca"].includes(sslMode)) {
+    databaseUrl.searchParams.set("sslmode", "verify-full");
+  }
   return new Pool({
-    connectionString,
+    connectionString: databaseUrl.toString(),
     max: 3,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 8_000,
