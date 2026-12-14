@@ -78,16 +78,14 @@ export async function assertSameOrigin() {
   const requestHeaders = await headers();
   const origin = requestHeaders.get("origin");
   const host = requestHeaders.get("host");
-  if (origin && host) {
-    try {
-      const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
-      const expectedProtocol = forwardedProtocol || (process.env.NODE_ENV === "production" ? "https" : "http");
-      if (new URL(origin).origin !== expectedProtocol + "://" + host) return false;
-    } catch {
-      return false;
-    }
+  if (!origin || !host) return process.env.NODE_ENV !== "production";
+  try {
+    const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const expectedProtocol = forwardedProtocol || (process.env.NODE_ENV === "production" ? "https" : "http");
+    return new URL(origin).origin === expectedProtocol + "://" + host;
+  } catch {
+    return false;
   }
-  return true;
 }
 
 let lastSecurityCleanupAt = 0;
