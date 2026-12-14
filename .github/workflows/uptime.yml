@@ -1,0 +1,24 @@
+name: Production uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: production-uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check MediCare production
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 --retry-all-errors --retry-delay 3 --retry-max-time 45 -fsS --max-time 20 https://medicare-okoro2.vercel.app/api/health -o /tmp/health.json
+          jq -e '.success == true and .data.status == "ready" and .data.database == "connected"' /tmp/health.json >/dev/null
+          curl --retry 3 --retry-all-errors --retry-delay 3 --retry-max-time 45 -fsS --max-time 20 https://medicare-okoro2.vercel.app/ -o /dev/null
+          echo 'MediCare frontend and database health check passed.'
