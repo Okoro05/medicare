@@ -3,7 +3,7 @@ import {Pool} from "pg";
 async function main(){
  const {DATABASE_URL,ADMIN_NAME,ADMIN_EMAIL,ADMIN_PASSWORD}=process.env;
  if(!DATABASE_URL||!ADMIN_NAME||!ADMIN_EMAIL||!ADMIN_PASSWORD||ADMIN_PASSWORD.length<16)throw new Error("Set DATABASE_URL, ADMIN_NAME, ADMIN_EMAIL and an ADMIN_PASSWORD of at least 16 characters.");
- const pool=new Pool({connectionString:DATABASE_URL,ssl:{rejectUnauthorized:true},max:1});
+ const hostname=new URL(DATABASE_URL).hostname;const ssl=hostname==="localhost"||hostname==="127.0.0.1"?false:{rejectUnauthorized:true};const pool=new Pool({connectionString:DATABASE_URL,ssl,max:1});
  try{
   const hash=await bcrypt.hash(ADMIN_PASSWORD,12);
   const {rows}=await pool.query(
