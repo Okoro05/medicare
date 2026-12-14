@@ -1,13 +1,13 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {useRouter,useSearchParams} from "next/navigation";
+import {useRouter} from "next/navigation";
 import Link from "next/link";
 import SiteHeader from "@/components/site-header";
 type Department={id:string;name:string;slug:string};type Doctor={id:string;name:string;specialization:string;department:string;departmentSlug:string;experienceYears:number};
 export default function BookPage(){
- const router=useRouter();const params=useSearchParams();const [departments,setDepartments]=useState<Department[]>([]);const [doctors,setDoctors]=useState<Doctor[]>([]);const [department,setDepartment]=useState(params.get("department")??"");const [doctor,setDoctor]=useState(params.get("doctor")??"");const [date,setDate]=useState("");const [time,setTime]=useState("");const [slots,setSlots]=useState<string[]>([]);const [reason,setReason]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [step,setStep]=useState(1);
+ const router=useRouter();const [departments,setDepartments]=useState<Department[]>([]);const [doctors,setDoctors]=useState<Doctor[]>([]);const [department,setDepartment]=useState("");const [doctor,setDoctor]=useState("");const [date,setDate]=useState("");const [time,setTime]=useState("");const [slots,setSlots]=useState<string[]>([]);const [reason,setReason]=useState("");const [message,setMessage]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);const [step,setStep]=useState(1);
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date());
- useEffect(()=>{fetch("/api/departments").then(r=>r.json()).then(v=>setDepartments(v.data??[]));fetch("/api/doctors").then(r=>r.json()).then(v=>setDoctors(v.data??[]));},[]);
+ useEffect(()=>{const params=new URLSearchParams(window.location.search);setDepartment(params.get("department")??"");setDoctor(params.get("doctor")??"");fetch("/api/departments").then(r=>r.json()).then(v=>setDepartments(v.data??[]));fetch("/api/doctors").then(r=>r.json()).then(v=>setDoctors(v.data??[]));},[]);
  const filtered=useMemo(()=>doctors.filter(d=>!department||d.departmentSlug===department),[doctors,department]);
  useEffect(()=>{if(doctor&&!filtered.some(d=>d.id===doctor))setDoctor("");},[department,filtered,doctor]);
  useEffect(()=>{if(!doctor||!date){setSlots([]);return;}fetch("/api/availability?doctorId="+doctor+"&date="+date).then(r=>r.json()).then(v=>setSlots(v.data??[])).catch(()=>setSlots([]));setTime("");},[doctor,date]);
