@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {query} from "@/lib/db";
 import {currentUser,isAdmin} from "@/lib/security";
 
-const validDate=(v:string|null)=>Boolean(v&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
+const validDate=(v:string|null)=>Boolean(v&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v+"T00:00:00Z"))&&new Date(v+"T00:00:00Z").toISOString().slice(0,10)===v);
 export async function GET(request:NextRequest){
  const user=await currentUser();
  if(!user||!isAdmin(user.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:user?403:401});
