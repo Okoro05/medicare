@@ -6,9 +6,10 @@ type User={id:string;fullName:string;email:string;role:string}|null;
 const groups=[{label:"Workspace",items:[["/admin","Overview","▦"],["/admin/appointments","Appointments","▣"],["/admin/patients","Patients","♙"]]},{label:"Directory",items:[["/admin/doctors","Doctors","✚"],["/admin/departments","Departments","⌂"]]},{label:"Governance",items:[["/admin/audit","Audit trail","◷"]]}];
 export default function AdminShell({children}:{children:React.ReactNode}){
  const path=usePathname();const router=useRouter();const [user,setUser]=useState<User>(null);const [ready,setReady]=useState(false);const [mobile,setMobile]=useState(false);
- useEffect(()=>{let active=true;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(!active)return;const u=v.data as User;if(!u||!["admin","receptionist","doctor"].includes(u.role)){router.replace("/login");return;}setUser(u);setReady(true);}).catch(()=>router.replace("/login"));return()=>{active=false};},[router]);
+ useEffect(()=>{if(path==="/admin/setup"||path.endsWith("/login"))return;let active=true;fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(!active)return;const u=v.data as User;if(!u||!["admin","receptionist","doctor"].includes(u.role)){router.replace("/login");return;}setUser(u);setReady(true);}).catch(()=>router.replace("/login"));return()=>{active=false};},[path,router]);
  async function logout(){await fetch("/api/auth/logout",{method:"POST"});router.replace("/");router.refresh();}
  const allowed=groups.map(g=>({...g,items:g.items.filter(i=>{if(user?.role==="doctor")return i[0]==="/admin"||i[0]==="/admin/appointments";if(user?.role==="receptionist")return ["/admin","/admin/appointments","/admin/patients"].includes(i[0]);return user?.role==="admin";})})).filter(g=>g.items.length>0);
+ if(path==="/admin/setup"||path.endsWith("/login"))return <>{children}</>;
  if(!ready)return <div className="grid min-h-screen place-items-center bg-slate-50 text-sm text-slate-500">Verifying staff access…</div>;
  return <div className="min-h-screen bg-[#f4f7fa] text-slate-800">
  {mobile&&<button aria-label="Close navigation" onClick={()=>setMobile(false)} className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden"/>}
