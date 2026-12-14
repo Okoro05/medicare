@@ -12,8 +12,8 @@
 1. Add the Neon pooled connection URI as encrypted Vercel environment variable `DATABASE_URL` for Production, Preview and Development.
 2. Add a long, random `CRON_SECRET` as an encrypted Vercel environment variable. Vercel Cron uses it to authorize the daily appointment reminder route.
 3. Run `npm run db:migrate` from a trusted environment with the same database URI. Migrations are versioned and applied in filename order.
-4. Provision the first administrator with `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (minimum 16 characters) and run `npm run admin:provision`. Never expose these values in the browser or source control.
-5. Verify the first administrator can sign in at `/login` and access `/admin`.
+4. Open the one-time `/admin/setup` link supplied by the project owner, enter the clinic administrator's name, email and a unique password of at least 16 characters. The endpoint is protected by a high-entropy token, expires on 2027-01-13, and permanently closes after the first administrator is created. The token is carried in the URL fragment and is not sent in the page request.
+5. The administrator is signed in automatically after successful setup. Verify the dashboard and account security page. The `npm run admin:provision` script remains available as a controlled operator fallback.
 6. Add real department and doctor details before announcing booking availability. The initial migration seeds departments only; it intentionally does not publish fictional doctor profiles.
 7. Configure a verified email provider before sending email or SMS confirmations. The current release provides in-app notifications and does not claim external email delivery.
 
