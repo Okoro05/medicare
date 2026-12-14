@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   const { rows } = await query<{ id: string; password_hash: string; role: string; is_active: boolean }>("SELECT id,password_hash,role,is_active FROM users WHERE email=$1", [email]);
   const user = rows[0];
   if (!user || !user.is_active || !await bcrypt.compare(parsed.data.password, user.password_hash)) {
-    await audit(user?.id ?? null, "LOGIN_FAILED", "user", user?.id ?? null, { ip });
+    await audit(user?.id ?? null, "LOGIN_FAILED", "user", user?.id ?? null, { ipHash: createHash("sha256").update(ip).digest("hex") });
     return NextResponse.json({ success: false, error: "INVALID_CREDENTIALS" }, { status: 401 });
   }
   await createSession(user.id);
