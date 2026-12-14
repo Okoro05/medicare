@@ -18,9 +18,23 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
    `UPDATE appointments SET status='cancelled',cancellation_reason=$3
     WHERE id=$1 AND patient_id=$2 AND status IN ('pending','confirmed')
       AND ((appointment_date + appointment_time) AT TIME ZONE 'Africa/Lagos') > now() + interval '24 hours'
-    RETURNING id,booking_reference AS "bookingReference",status`,
+    RETURNING id,booking_reference AS "bookingReference",status,doctor_id AS "doctorId"`,
    [id,user.id,parsed.data.reason??"Cancelled by patient"]);
   if(!rows[0])return NextResponse.json({success:false,error:"CANCELLATION_NOT_ALLOWED"},{status:409});
+  await query(
+   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+    SELECT d.user_id,$1,'appointment_cancelled','Appointment cancelled',$2,'appointment:'||$1::text||':doctor-cancelled'
+    FROM doctors d WHERE d.id=$3 AND d.user_id IS NOT NULL
+    ON CONFLICT(idempotency_key) DO NOTHING`,
+   [id,"An appointment "+rows[0].bookingReference+" has been cancelled by the patient.",rows[0].doctorId]
+  );
+  await query(
+   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+    SELECT u.id,$1,'appointment_cancelled','Appointment cancelled',$2,'appointment:'||$1::text||':staff-cancelled:'||u.id::text
+    FROM users u WHERE u.is_active=true AND u.role IN ('admin','super_admin','receptionist')
+    ON CONFLICT(idempotency_key) DO NOTHING`,
+   [id,"Appointment "+rows[0].bookingReference+" was cancelled by the patient."]
+  );
   await audit(user.id,"APPOINTMENT_CANCELLED","appointment",id);
   return NextResponse.json({success:true,data:rows[0]});
  }
@@ -28,6 +42,17 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
  if(parsed.data.date<today)return NextResponse.json({success:false,error:"DATE_IN_PAST"},{status:400});
  try{
   const result=await rescheduleAppointment({id,patientId:user.id,date:parsed.data.date,time:parsed.data.time});
+  await query(
+   "INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key) VALUES($1,$2,'appointment_rescheduled','Reschedule request received',$3,$4) ON CONFLICT(idempotency_key) DO NOTHING",
+   [user.id,id,"Your request to move appointment "+result.booking_reference+" to "+parsed.data.date+" at "+parsed.data.time+" has been received and is waiting for confirmation.","appointment:"+id+":reschedule:"+parsed.data.date+":"+parsed.data.time]
+  );
+  await query(
+   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
+    SELECT u.id,$1,'appointment_rescheduled','Reschedule request',$2,'appointment:'||$1::text||':staff-reschedule:'||u.id::text||':'||$3
+    FROM users u WHERE u.is_active=true AND u.role IN ('admin','super_admin','receptionist')
+    ON CONFLICT(idempotency_key) DO NOTHING`,
+   [id,"Appointment "+result.booking_reference+" has been rescheduled and needs reconfirmation.",parsed.data.date+":"+parsed.data.time]
+  );
   await audit(user.id,"APPOINTMENT_RESCHEDULED","appointment",id,{date:parsed.data.date,time:parsed.data.time});
   return NextResponse.json({success:true,data:result});
  }catch(error){
