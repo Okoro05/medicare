@@ -1,7 +1,7 @@
 FROM node:22-alpine AS dependencies
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json ./
+RUN npm install
 
 FROM node:22-alpine AS builder
 WORKDIR /app
@@ -14,8 +14,8 @@ RUN npm run build
 
 FROM node:22-alpine AS production-dependencies
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+COPY package.json ./
+RUN npm install --omit=dev
 
 FROM node:22-alpine AS runner
 WORKDIR /app
