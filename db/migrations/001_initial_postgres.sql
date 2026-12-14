@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS appointments (
   cancellation_reason text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  CHECK (appointment_date >= CURRENT_DATE - 365)
+  
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS appointments_active_slot_unique
