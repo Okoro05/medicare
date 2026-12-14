@@ -80,7 +80,9 @@ export async function assertSameOrigin() {
   const host = requestHeaders.get("host");
   if (origin && host) {
     try {
-      if (new URL(origin).host !== host) return false;
+      const forwardedProtocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0]?.trim();
+      const expectedProtocol = forwardedProtocol || "https";
+      if (new URL(origin).origin !== expectedProtocol + "://" + host) return false;
     } catch {
       return false;
     }
