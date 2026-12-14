@@ -93,8 +93,8 @@ export async function enforceRateLimit(key: string, limit: number, seconds: numb
     `INSERT INTO rate_limits (rate_key, window_started_at, request_count)
      VALUES ($1, now(), 1)
      ON CONFLICT (rate_key) DO UPDATE SET
-       request_count = CASE WHEN rate_limits.window_started_at < now() - ($3 * interval '1 second') THEN 1 ELSE rate_limits.request_count + 1 END,
-       window_started_at = CASE WHEN rate_limits.window_started_at < now() - ($3 * interval '1 second') THEN now() ELSE rate_limits.window_started_at END
+       request_count = CASE WHEN rate_limits.window_started_at < now() - ($2 * interval '1 second') THEN 1 ELSE rate_limits.request_count + 1 END,
+       window_started_at = CASE WHEN rate_limits.window_started_at < now() - ($2 * interval '1 second') THEN now() ELSE rate_limits.window_started_at END
      RETURNING request_count AS count`,
     [key, seconds]
   );
@@ -110,5 +110,5 @@ export async function audit(userId: string | null, action: string, entityType: s
 
 export async function clientIp() {
   const requestHeaders = await headers();
-  return (requestHeaders.get("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 100);
+  return (requestHeaders.get("x-real-ip") ?? requestHeaders.get("x-forwarded-for") ?? "unknown").split(",")[0].trim().slice(0, 100);
 }
