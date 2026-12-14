@@ -1,0 +1,25 @@
+import {NextRequest,NextResponse} from "next/server";
+import {z} from "zod";
+import {query} from "@/lib/db";
+import {assertSameOrigin,audit,currentUser,isStaff} from "@/lib/security";
+const schema=z.object({body:z.string().trim().min(1).max(5000),visibility:z.enum(["staff_only","patient_visible"]).default("staff_only")});
+export async function GET(_request:NextRequest,{params}:{params:Promise<{id:string}>}){
+ const user=await currentUser();if(!user||!isStaff(user.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:user?403:401});
+ const {id}=await params;
+ const {rows}=await query(
+  `SELECT m.id,m.body,m.visibility,m.created_at AS "createdAt",u.full_name AS author
+   FROM appointment_memos m JOIN users u ON u.id=m.author_id
+   JOIN appointments a ON a.id=m.appointment_id
+   WHERE m.appointment_id=$1 AND (m.visibility='patient_visible' OR $2 IN ('admin','super_admin','receptionist','doctor'))
+   ORDER BY m.created_at DESC`,[id,user.role]);
+ return NextResponse.json({success:true,data:rows});
+}
+export async function POST(request:NextRequest,{params}:{params:Promise<{id:string}>}){
+ if(!await assertSameOrigin())return NextResponse.json({success:false,error:"ORIGIN_NOT_ALLOWED"},{status:403});
+ const user=await currentUser();if(!user||!isStaff(user.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:user?403:401});
+ const {id}=await params;const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({success:false,error:"INVALID_INPUT"},{status:400});
+ const exists=await query("SELECT id FROM appointments WHERE id=$1",[id]);if(!exists.rows[0])return NextResponse.json({success:false,error:"NOT_FOUND"},{status:404});
+ const {rows}=await query("INSERT INTO appointment_memos(appointment_id,author_id,body,visibility) VALUES($1,$2,$3,$4) RETURNING id,body,visibility,created_at AS \"createdAt\"",[id,user.id,parsed.data.body,parsed.data.visibility]);
+ await audit(user.id,"APPOINTMENT_MEMO_ADDED","appointment",id,{visibility:parsed.data.visibility});
+ return NextResponse.json({success:true,data:rows[0]},{status:201});
+}
