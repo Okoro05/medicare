@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   email varchar(255) NOT NULL UNIQUE,
   phone varchar(32),
   password_hash text NOT NULL,
-  role varchar(24) NOT NULL CHECK (role IN ('patient','doctor','receptionist','admin','super_admin')),
+  role varchar(24) NOT NULL CHECK (role IN ('patient','doctor','receptionist','admin')),
   is_active boolean NOT NULL DEFAULT true,
   email_verified_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
