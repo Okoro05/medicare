@@ -48,7 +48,7 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
   );
   await query(
    `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
-    SELECT u.id,$1,'appointment_rescheduled','Reschedule request',$2,'appointment:'||$1::text||':staff-reschedule:'||u.id::text||':'||$3
+    SELECT u.id,$1,'reschedule_request','Reschedule request',$2,'appointment:'||$1::text||':staff-reschedule:'||u.id::text||':'||$3
     FROM users u WHERE u.is_active=true AND u.role IN ('admin','super_admin','receptionist')
     ON CONFLICT(idempotency_key) DO NOTHING`,
    [id,"Appointment "+result.booking_reference+" has been rescheduled and needs reconfirmation.",parsed.data.date+":"+parsed.data.time]
