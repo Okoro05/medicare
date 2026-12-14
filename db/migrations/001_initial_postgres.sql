@@ -1,3 +1,5 @@
+CREATE TABLE IF NOT EXISTS schema_migrations (version varchar(120) PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
+
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -125,3 +127,5 @@ INSERT INTO departments (name,slug,description,icon) VALUES
 ('Dermatology','dermatology','Medical care for skin, hair and nail conditions.','scan-face'),
 ('General Surgery','general-surgery','Surgical consultations and specialist assessment.','activity')
 ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO schema_migrations(version) VALUES ('001_initial_postgres') ON CONFLICT DO NOTHING;
