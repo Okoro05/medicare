@@ -15,7 +15,7 @@ This document separates implemented controls from deployment-time configuration 
 - HttpOnly, Secure-in-production, SameSite Strict session cookie; server-side revocation.
 - Login limits by IP and account identifier; registration by IP and email; booking by patient and IP.
 - Separate limits and short shared-cache headers for public doctor and department directories.
-- Rate-limit identifiers are hashed before persistence; migration 006 converts existing identifiers.
+- Rate-limit identifiers are keyed with HMAC-SHA-256 before persistence. RATE_LIMIT_HASH_SECRET is preferred; DATABASE_URL is the fallback key. Migration 006 converts legacy raw identifiers and migration 007 clears the short-lived legacy counters before keyed identifiers are used.
 - Expired rate-limit records and old sessions are pruned best-effort at most hourly.
 - PostgreSQL unique active-slot constraint plus transactional booking and concurrency tests.
 - Generic API errors, security headers, restrictive content security policy and versioned privacy consent.
