@@ -31,6 +31,7 @@ async function main() {
       ["MC-TEST-" + randomUUID().slice(0,8),patient.rows[0].id,doctor.rows[0].id,department.rows[0].id,date]
     );
     let duplicateRejected = false;
+    await client.query("SAVEPOINT duplicate_slot_check");
     try {
       await client.query(
         "INSERT INTO appointments(booking_reference,patient_id,doctor_id,department_id,appointment_date,appointment_time,reason) VALUES($1,$2,$3,$4,$5,'09:00','Duplicate slot test')",
@@ -39,7 +40,9 @@ async function main() {
     } catch (error) {
       if ((error as {code?:string}).code !== "23505") throw error;
       duplicateRejected = true;
+      await client.query("ROLLBACK TO SAVEPOINT duplicate_slot_check");
     }
+    await client.query("RELEASE SAVEPOINT duplicate_slot_check");
     if (!duplicateRejected) throw new Error("Concurrent active bookings were not protected by the unique slot index.");
     const noticeKey = "booking-test:" + first.rows[0].id;
     const noticeOne = await client.query(
