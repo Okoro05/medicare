@@ -40,7 +40,8 @@ export async function PATCH(request:NextRequest,{params}:{params:Promise<{id:str
  }
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date());
  if(parsed.data.date<today)return NextResponse.json({success:false,error:"DATE_IN_PAST"},{status:400});
- const localTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());\n if(parsed.data.date===today&&parsed.data.time<=localTime)return NextResponse.json({success:false,error:"TIME_IN_PAST"},{status:400});
+ const localTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());
+ if(parsed.data.date===today&&parsed.data.time<=localTime)return NextResponse.json({success:false,error:"TIME_IN_PAST"},{status:400});
  try{
   const result=await rescheduleAppointment({id,patientId:user.id,date:parsed.data.date,time:parsed.data.time});
   await query(
