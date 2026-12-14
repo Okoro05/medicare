@@ -1,7 +1,7 @@
 import {Pool} from "pg";
 async function main(){
  const url=process.env.DATABASE_URL;if(!url)throw new Error("DATABASE_URL is required.");
- const pool=new Pool({connectionString:url,ssl:process.env.CI?false:{rejectUnauthorized:true},max:1});
+ const hostname=new URL(url).hostname;const ssl=hostname==="localhost"||hostname==="127.0.0.1"?false:{rejectUnauthorized:true};const pool=new Pool({connectionString:url,ssl,max:1});
  try{
   const departments=await pool.query("SELECT COUNT(*)::int AS count FROM departments");
   const required=await pool.query("SELECT COUNT(*)::int AS count FROM information_schema.tables WHERE table_schema='public' AND table_name = ANY($1::text[])",[["users","departments","doctors","doctor_availability","appointments","appointment_memos","sessions","rate_limits","audit_logs","notifications","schema_migrations"]]);
