@@ -37,6 +37,7 @@ This document separates implemented controls from deployment-time configuration 
 - Prefer the Neon pooled connection endpoint for serverless traffic where supported. Keep migrations on a direct connection where required by Neon.
 - Monitor database connection saturation, query latency, Vercel function duration, 429 responses and 5xx responses during controlled load tests.
 - Account-based limits complement IP limits so shared campus or office networks are not the only identity boundary.
+- API responses default to private/no-store. Only public doctor and department directories opt into short shared caching.
 - Do not cache patient records, staff records, appointments or other sensitive information.
 
 ## Data protection and recovery
