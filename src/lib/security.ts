@@ -91,6 +91,9 @@ export async function assertSameOrigin() {
 }
 
 export async function enforceRateLimit(key: string, limit: number, seconds: number) {
+  // Persist only a one-way identifier. Rate-limit keys contain client IPs and,
+  // for account-scoped limits, derived account identifiers.
+  const rateKey = createHash("sha256").update(key).digest("hex");
   const { rows } = await query<{ count: number }>(
     `INSERT INTO rate_limits (rate_key, window_started_at, request_count)
      VALUES ($1, now(), 1)
@@ -98,7 +101,7 @@ export async function enforceRateLimit(key: string, limit: number, seconds: numb
        request_count = CASE WHEN rate_limits.window_started_at < now() - ($2 * interval '1 second') THEN 1 ELSE rate_limits.request_count + 1 END,
        window_started_at = CASE WHEN rate_limits.window_started_at < now() - ($2 * interval '1 second') THEN now() ELSE rate_limits.window_started_at END
      RETURNING request_count AS count`,
-    [key, seconds]
+    [rateKey, seconds]
   );
   return Number(rows[0]?.count ?? 0) <= limit;
 }
