@@ -13,7 +13,7 @@ export function makeBookingReference() {
 
 export async function listAvailableSlots(doctorId: string, date: string) {
   const { rows } = await query<{ start_time: string; end_time: string; slot_minutes: number; day_of_week: number }>(
-    "SELECT start_time::text,end_time::text,slot_minutes,day_of_week FROM doctor_availability WHERE doctor_id=$1 AND day_of_week=EXTRACT(DOW FROM $2::date)::int AND is_active=true ORDER BY start_time",
+    "SELECT start_time::text,end_time::text,slot_minutes,day_of_week FROM doctor_availability WHERE doctor_id=$1 AND day_of_week=EXTRACT(DOW FROM $2::date)::int AND is_active=true AND EXISTS(SELECT 1 FROM doctors WHERE id=$1 AND is_active=true) ORDER BY start_time",
     [doctorId,date]
   );
   const booked = await query<{ appointment_time: string }>(
