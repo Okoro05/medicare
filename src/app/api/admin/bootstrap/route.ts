@@ -9,7 +9,8 @@ export const dynamic="force-dynamic";
 const schema=z.object({token:z.string().min(32).max(200),fullName:z.string().trim().min(2).max(160),email:z.string().trim().email().max(254),password:z.string().min(16).max(128)});
 function validToken(provided:string){
  const expected=process.env.ADMIN_BOOTSTRAP_TOKEN;
- if(!expected)return false;
+ const expiresAt=process.env.ADMIN_BOOTSTRAP_EXPIRES_AT;
+ if(!expected||!expiresAt||Date.now()>Date.parse(expiresAt))return false;
  const a=Buffer.from(expected),b=Buffer.from(provided);
  return a.length===b.length&&timingSafeEqual(a,b);
 }
