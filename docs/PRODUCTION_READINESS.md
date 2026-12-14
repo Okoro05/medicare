@@ -39,7 +39,8 @@ This document separates implemented controls from deployment-time configuration 
 - Do not cache patient records, staff records, appointments or other sensitive information.
 
 ## Data protection and recovery
-- Confirm Neon automated backup and point-in-time recovery retention for the production plan.
+- The production Neon project currently reports six hours of point-in-time history and no automatic snapshot schedule. This is a short recovery window, not a complete backup strategy.
+- Increase recovery retention or add scheduled snapshots only after confirming plan eligibility and storage cost. No billing change has been made.
 - Perform a restore drill to an isolated branch before relying on backups.
 - Restrict production database roles and rotate credentials if exposed.
 - Keep audit records for security-sensitive operations. Do not log raw credentials, session tokens, patient memo bodies or full request payloads.
