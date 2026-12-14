@@ -22,7 +22,8 @@ export async function POST(request:NextRequest){
  if(!await enforceRateLimit("booking:"+user.id+":"+await clientIp(),5,3600))return NextResponse.json({success:false,error:"RATE_LIMITED"},{status:429});
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({success:false,error:"INVALID_INPUT"},{status:400});
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date());
- if(parsed.data.date<today)return NextResponse.json({success:false,error:"DATE_IN_PAST"},{status:400});\n const localTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());\n if(parsed.data.date===today&&parsed.data.time<=localTime)return NextResponse.json({success:false,error:"TIME_IN_PAST"},{status:400});
+ if(parsed.data.date<today)return NextResponse.json({success:false,error:"DATE_IN_PAST"},{status:400});
+ const localTime=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());\n if(parsed.data.date===today&&parsed.data.time<=localTime)return NextResponse.json({success:false,error:"TIME_IN_PAST"},{status:400});
  try{
   const result=await createAppointment({patientId:user.id,doctorId:parsed.data.doctorId,date:parsed.data.date,time:parsed.data.time,reason:parsed.data.reason,message:parsed.data.message??""});
   await query(
