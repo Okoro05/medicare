@@ -96,7 +96,7 @@ export async function enforceRateLimit(key: string, limit: number, seconds: numb
        request_count = CASE WHEN rate_limits.window_started_at < now() - ($3 * interval '1 second') THEN 1 ELSE rate_limits.request_count + 1 END,
        window_started_at = CASE WHEN rate_limits.window_started_at < now() - ($3 * interval '1 second') THEN now() ELSE rate_limits.window_started_at END
      RETURNING request_count AS count`,
-    [key, limit, seconds]
+    [key, seconds]
   );
   return Number(rows[0]?.count ?? 0) <= limit;
 }
