@@ -3,7 +3,7 @@ import {join} from "node:path";
 import {Pool} from "pg";
 async function main(){
  const url=process.env.DATABASE_URL;if(!url)throw new Error("DATABASE_URL is required.");
- const hostname=new URL(url).hostname;const ssl=hostname==="localhost"||hostname==="127.0.0.1"?false:{rejectUnauthorized:true};const pool=new Pool({connectionString:url,ssl,max:1});
+ const databaseUrl=new URL(url);const sslMode=databaseUrl.searchParams.get("sslmode")?.toLowerCase();if(sslMode&&["prefer","require","verify-ca"].includes(sslMode))databaseUrl.searchParams.set("sslmode","verify-full");const hostname=databaseUrl.hostname;const ssl=hostname==="localhost"||hostname==="127.0.0.1"?false:{rejectUnauthorized:true};const pool=new Pool({connectionString:databaseUrl.toString(),ssl,max:1});
  try{
   await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (version varchar(120) PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
   const directory=join(process.cwd(),"db/migrations");
