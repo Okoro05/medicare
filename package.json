@@ -10,7 +10,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "admin:provision": "tsx scripts/provision-admin.ts",
     "db:verify": "tsx scripts/verify-db.ts",
-    "db:test-booking": "tsx scripts/test-booking.ts"
+    "db:test-booking": "tsx scripts/test-booking.ts",
+    "db:test-booking-concurrency": "tsx scripts/test-booking-concurrency.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

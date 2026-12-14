@@ -38,6 +38,8 @@ jobs:
         run: npm run db:verify
       - name: Test booking and notification transactions
         run: npm run db:test-booking
+      - name: Test concurrent appointment booking
+        run: npm run db:test-booking-concurrency
       - name: Dependency security audit
         run: npm audit --audit-level=high
       - name: Type-check
