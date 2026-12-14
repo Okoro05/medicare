@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
+import {z} from "zod";
 import {db} from "@/lib/db";
-import {assertSameOrigin,audit,currentUser,isAdmin} from "@/lib/security";
+import {assertSameOrigin,currentUser,isAdmin} from "@/lib/security";
 
 const schema=z.object({status:z.enum(["confirmed","checked_in","completed","cancelled","no_show"]),reason:z.string().max(500).optional()});
 const transitions:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["checked_in","cancelled","no_show"],checked_in:["completed","no_show"],completed:[],cancelled:[],no_show:[]};
