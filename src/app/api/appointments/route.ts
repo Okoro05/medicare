@@ -20,7 +20,7 @@ export async function POST(request:NextRequest){
  if(!await assertSameOrigin())return NextResponse.json({success:false,error:"ORIGIN_NOT_ALLOWED"},{status:403});
  const user=await currentUser();if(!user)return NextResponse.json({success:false,error:"UNAUTHENTICATED"},{status:401});
  if(user.role!=="patient")return NextResponse.json({success:false,error:"PATIENT_PORTAL_ONLY"},{status:403});
- const ip=await clientIp();if(!await enforceRateLimit("booking:patient:"+user.id,5,3600)||!await enforceRateLimit("booking:ip:"+ip,30,3600))return NextResponse.json({success:false,error:"RATE_LIMITED"},{status:429});
+ const ip=await clientIp();if(!await enforceRateLimit("booking:patient:"+user.id,5,3600)||!await enforceRateLimit("booking:ip:"+ip,120,3600))return NextResponse.json({success:false,error:"RATE_LIMITED"},{status:429});
  const parsed=schema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({success:false,error:"INVALID_INPUT"},{status:400});
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date());
  if(parsed.data.date<today)return NextResponse.json({success:false,error:"DATE_IN_PAST"},{status:400});
