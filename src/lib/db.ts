@@ -10,12 +10,15 @@ function createPool() {
   if (sslMode && ["prefer", "require", "verify-ca"].includes(sslMode)) {
     databaseUrl.searchParams.set("sslmode", "verify-full");
   }
+  const localHosts = ["localhost", "127.0.0.1", "database", "postgres"];
+  const ssl = localHosts.includes(databaseUrl.hostname) ? false : { rejectUnauthorized: true };
   return new Pool({
     connectionString: databaseUrl.toString(),
-    max: 3,
+    max: Math.min(5, Math.max(1, Number(process.env.DB_POOL_MAX ?? 3))),
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 8_000,
-    ssl: { rejectUnauthorized: true },
+    ssl,
+    query_timeout: 30_000,
     allowExitOnIdle: true
   });
 }

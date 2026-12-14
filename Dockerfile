@@ -5,6 +5,8 @@ RUN npm ci
 FROM node:22-alpine AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
+# Next.js imports route handlers during build; this placeholder is never used at runtime.
+ENV DATABASE_URL=postgres://build:build@127.0.0.1:5432/build
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
