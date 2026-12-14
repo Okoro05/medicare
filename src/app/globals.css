@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #f5f8fb; color: #142b3d; font-family: Arial, Helvetica, sans-serif; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #14b8a6; outline-offset: 2px; }
+.surface { background: #fff; border: 1px solid #e4edf4; border-radius: 18px; box-shadow: 0 12px 40px rgba(15,42,65,.06); }
+.field { width:100%; border:1px solid #d7e2eb; border-radius:10px; padding:12px 14px; background:#fff; color:#142b3d; }
+.field:focus { border-color:#1686c8; outline:3px solid rgba(22,134,200,.12); }
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:10px; padding:11px 16px; font-weight:600; transition:transform .16s ease, background .16s ease, box-shadow .16s ease; }
+.btn:active { transform:scale(.98); }
+.btn-primary { background:#0873b3; color:#fff; }
+.btn-primary:hover { background:#075d91; box-shadow:0 8px 20px rgba(8,115,179,.18); }
+.btn-secondary { background:#eaf4fa; color:#075d91; }
+.btn-quiet { background:#fff; color:#23445b; border:1px solid #dce7ef; }
+.card-hover { transition:transform .2s ease, box-shadow .2s ease; }
+.card-hover:hover { transform:translateY(-3px); box-shadow:0 16px 36px rgba(15,42,65,.1); }
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
