@@ -1,0 +1,1 @@
+ALTER TABLE appointments DROP CONSTRAINT IF EXISTS appointments_appointment_date_check;
