@@ -22,4 +22,6 @@ button,a { -webkit-tap-highlight-color: transparent; }
 .visual-grade { background:radial-gradient(ellipse at 12% 8%,rgba(20,184,166,.24),transparent 42%),radial-gradient(ellipse at 88% 16%,rgba(8,115,179,.26),transparent 46%),linear-gradient(128deg,#0d2940 0%,#124b63 52%,#087d83 100%); }
 .visual-grade-soft { background:radial-gradient(ellipse at 0% 0%,rgba(20,184,166,.12),transparent 48%),radial-gradient(ellipse at 100% 100%,rgba(8,115,179,.12),transparent 48%),linear-gradient(135deg,#fff 0%,#f0f7fa 54%,#edf7f5 100%); }
 .text-balance { text-wrap: balance; }
+.text-justify-readable { text-align: justify; text-justify: inter-word; hyphens: auto; }
+@media (max-width: 640px) { .text-justify-readable { text-align: left; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
