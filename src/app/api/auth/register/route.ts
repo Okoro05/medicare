@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   const ip = await clientIp();
   const email = parsed.data.email.toLowerCase();
   const emailKey = createHash("sha256").update(email).digest("hex");
-  const ipAllowed = await enforceRateLimit("register:ip:" + ip, 10, 3600);
+  const ipAllowed = await enforceRateLimit("register:ip:" + ip, 60, 3600);
   const emailAllowed = await enforceRateLimit("register:email:" + emailKey, 3, 3600);
   if (!ipAllowed || !emailAllowed) return NextResponse.json({ success: false, error: "RATE_LIMITED" }, { status: 429, headers: { "Retry-After": "3600" } });
   const passwordHash = await bcrypt.hash(parsed.data.password, 12);
