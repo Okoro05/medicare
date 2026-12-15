@@ -23,6 +23,8 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --chown=node:node --from=builder /app/package.json ./package.json
 COPY --chown=node:node --from=production-dependencies /app/node_modules ./node_modules
+# Next.js loads next.config.ts at runtime and requires the TypeScript compiler.
+COPY --chown=node:node --from=builder /app/node_modules/typescript ./node_modules/typescript
 COPY --chown=node:node --from=builder /app/.next ./.next
 COPY --chown=node:node --from=builder /app/next.config.ts ./next.config.ts
 EXPOSE 3000
