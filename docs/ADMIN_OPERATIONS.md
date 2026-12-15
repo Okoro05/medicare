@@ -96,6 +96,6 @@ The `super_admin` role is a platform governance role. It is intentionally separa
 - Cannot create or manage Super Admin accounts or access platform governance endpoints.
 
 ### Provisioning
-Run the Super Admin CLI command from a trusted operator environment after migration 008 has been applied. Supply `DATABASE_URL`, `SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL` and a unique `SUPER_ADMIN_PASSWORD` of at least 20 characters through a secret manager. The script refuses to elevate an existing email account. Do not place credentials in source control or chat.
+Run the protected manual GitHub Actions workflow `.github/workflows/provision-super-admin.yml` after configuring the `production` environment with required reviewers and these environment secrets: `DATABASE_URL`, `SUPER_ADMIN_NAME`, `SUPER_ADMIN_EMAIL`, and a unique `SUPER_ADMIN_PASSWORD` of at least 20 characters. The workflow applies pending migrations, then runs the CLI provisioning script. It never logs the password. Alternatively, run the CLI command from a trusted operator environment. The script refuses to elevate an existing email account. Do not place credentials in source control or chat.
 
 The first Super Admin account has not been created by this code change. Provision it only after the production migration is applied and the operator has selected the account owner.
