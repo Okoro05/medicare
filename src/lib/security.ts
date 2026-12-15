@@ -5,7 +5,7 @@ import { db, query } from "@/lib/db";
 export const SESSION_COOKIE = "medicare_session";
 const SESSION_DAYS = 7;
 
-export type UserRole = "patient" | "doctor" | "receptionist" | "admin";
+export type UserRole = "patient" | "doctor" | "receptionist" | "admin" | "super_admin";
 export interface SessionUser {
   id: string;
   fullName: string;
@@ -72,6 +72,10 @@ export function isStaff(role: UserRole) {
 
 export function isAdmin(role: UserRole) {
   return role === "admin";
+}
+
+export function isSuperAdmin(role: UserRole) {
+  return role === "super_admin";
 }
 
 export async function assertSameOrigin() {
