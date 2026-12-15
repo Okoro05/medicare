@@ -22,5 +22,16 @@
 ## Initial recovery targets
 Suggested MVP targets are an RPO of 24 hours and an RTO of 4 hours. These are planning targets only; they are not achieved until backups are configured and a restore drill passes.
 
+## Scheduled offsite backup workflow
+
+The repository includes `.github/workflows/encrypted-database-backup.yml`, scheduled daily at 01:30 UTC and manually triggerable. It requires these repository Actions secrets to be configured before it can run successfully:
+
+- `DATABASE_URL` (production read-only or backup-scoped role where supported)
+- `BACKUP_S3_BUCKET` (private bucket dedicated to this project)
+- `BACKUP_ENCRYPTION_PASSPHRASE` (minimum 32 characters, stored separately from the bucket)
+- `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (least-privilege upload-only identity)
+
+The workflow encrypts the custom-format dump with AES-256-CBC/PBKDF2 before upload, uploads a checksum, and verifies object metadata. Configure S3 bucket versioning and a lifecycle policy for 30 daily plus 12 monthly recovery points. The workflow cannot run successfully until the secrets and bucket policy exist. A successful upload is not a restore drill.
+
 ## Current configuration status
 This document is a runbook, not proof that scheduled offsite backups are active. Confirm Neon retention, configure offsite backup storage and complete a restore drill before accepting real patient data.
