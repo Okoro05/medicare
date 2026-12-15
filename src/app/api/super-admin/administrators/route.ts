@@ -2,7 +2,7 @@ import {NextRequest,NextResponse} from "next/server";
 import bcrypt from "bcryptjs";
 import {z} from "zod";
 import {query} from "@/lib/db";
-import {audit,currentUser,isSuperAdmin,assertSameOrigin} from "@/lib/security";
+import {audit,currentUser,isSuperAdmin,assertSameOrigin,enforceRateLimit,clientIp} from "@/lib/security";
 const schema=z.object({fullName:z.string().trim().min(2).max(160),email:z.string().trim().email().max(255),password:z.string().min(16).max(128)});
 export const runtime="nodejs";
 export async function GET(){
@@ -15,6 +15,7 @@ export async function POST(request:NextRequest){
  const actor=await currentUser();
  if(!actor||!isSuperAdmin(actor.role))return NextResponse.json({success:false,error:"FORBIDDEN"},{status:actor?403:401});
  if(!await assertSameOrigin())return NextResponse.json({success:false,error:"ORIGIN_NOT_ALLOWED"},{status:403});
+ if(!await enforceRateLimit("super-admin-create-admin:"+actor.id+":"+await clientIp(),10,3600))return NextResponse.json({success:false,error:"RATE_LIMITED"},{status:429,headers:{"Retry-After":"3600"}});
  const parsed=schema.safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({success:false,error:"INVALID_INPUT"},{status:400});
  const hash=await bcrypt.hash(parsed.data.password,12);
