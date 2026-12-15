@@ -17,7 +17,7 @@ export async function GET(request:NextRequest){
  const result=await query(
   `INSERT INTO notifications(user_id,appointment_id,kind,title,body,idempotency_key)
    SELECT a.patient_id,a.id,'appointment_reminder','Appointment reminder',
-          'Reminder: your confirmed appointment '+a.booking_reference+' is scheduled for tomorrow at '+to_char(a.appointment_time,'HH24:MI')+'.',
+          'Reminder: your confirmed appointment '||a.booking_reference||' is scheduled for tomorrow at '||to_char(a.appointment_time,'HH24:MI')||'.',
           'appointment:'||a.id::text||':reminder:24h'
    FROM appointments a
    WHERE a.appointment_date=$1 AND a.status='confirmed'
