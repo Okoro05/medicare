@@ -1,0 +1,62 @@
+name: Encrypted database backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: database-backup-${{ github.repository }}
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate backup configuration
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          for name in DATABASE_URL BACKUP_S3_BUCKET BACKUP_ENCRYPTION_PASSPHRASE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION; do
+            if [ -z "${!name:-}" ]; then echo "::error::Missing required GitHub secret: $name"; exit 1; fi
+          done
+          if [ "${#BACKUP_ENCRYPTION_PASSPHRASE}" -lt 32 ]; then echo "::error::Backup encryption passphrase must be at least 32 characters."; exit 1; fi
+      - name: Dump PostgreSQL and encrypt backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          docker run --rm -e DATABASE_URL postgres:17-alpine sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-acl' > "database-${stamp}.dump"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 600000 -in "database-${stamp}.dump" -out "database-${stamp}.dump.enc" -pass env:BACKUP_ENCRYPTION_PASSPHRASE
+          sha256sum "database-${stamp}.dump.enc" > "database-${stamp}.sha256"
+          rm -f "database-${stamp}.dump"
+          echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
+      - name: Upload encrypted backup to private object storage
+        env:
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y awscli
+          aws s3 cp "database-${BACKUP_STAMP}.dump.enc" "s3://${BACKUP_S3_BUCKET}/${{ github.event.repository.name }}/database-${BACKUP_STAMP}.dump.enc" --sse AES256
+          aws s3 cp "database-${BACKUP_STAMP}.sha256" "s3://${BACKUP_S3_BUCKET}/${{ github.event.repository.name }}/database-${BACKUP_STAMP}.sha256" --sse AES256
+      - name: Verify uploaded object metadata
+        env:
+          BACKUP_S3_BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          aws s3api head-object --bucket "$BACKUP_S3_BUCKET" --key "${{ github.event.repository.name }}/database-${BACKUP_STAMP}.dump.enc" >/dev/null
