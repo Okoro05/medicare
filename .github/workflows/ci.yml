@@ -54,5 +54,32 @@ jobs:
         run: npm run build
       - name: Build production Docker image
         run: docker build -f Dockerfile -t medicare-app:ci .
+      - name: Smoke-test production container runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name medicare-runtime-smoke -p 3000:3000 \
+            -e NODE_ENV=production \
+            -e DATABASE_URL=postgres://smoke:smoke@127.0.0.1:5432/smoke \
+            medicare-app:ci
+          trap 'docker rm -f medicare-runtime-smoke >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 3 http://127.0.0.1:3000/api/health/live >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          [ "$ready" = true ] || {
+            docker logs medicare-runtime-smoke
+            echo "::error::MediCare production container failed its liveness smoke test."
+            exit 1
+          }
+          container_uid="$(docker exec medicare-runtime-smoke id -u)"
+          [ "$container_uid" != "0" ] || {
+            echo "::error::MediCare production container must not run as root."
+            exit 1
+          }
       - name: Validate local Compose configuration
         run: docker compose config --quiet
