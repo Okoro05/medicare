@@ -8,8 +8,8 @@ async function main(){
   const hash=await bcrypt.hash(ADMIN_PASSWORD,12);
   const {rows}=await pool.query(
    `INSERT INTO users(full_name,email,password_hash,role)
-    VALUES($1,lower($2),$3,'admin')
-    ON CONFLICT(email) DO UPDATE SET full_name=EXCLUDED.full_name,password_hash=EXCLUDED.password_hash,role='super_admin',is_active=true
+    VALUES($1,lower($2),$3,'super_admin')
+    ON CONFLICT(email) DO NOTHING
     RETURNING id,email,role`,[ADMIN_NAME,ADMIN_EMAIL,hash]);
   console.log("Administrator provisioned:",rows[0].email,rows[0].role);
  }finally{await pool.end();}
