@@ -1,17 +1,56 @@
 "use client";
+
 import Link from "next/link";
-import { useEffect,useState } from "react";
-type User={fullName:string;role:string}|null;
-export default function SiteHeader(){
- const [user,setUser]=useState<User>(null);const [open,setOpen]=useState(false);
- useEffect(()=>{fetch("/api/auth/me",{cache:"no-store"}).then(r=>r.json()).then(v=>setUser(v.data??null)).catch(()=>setUser(null));},[]);
- async function signOut(){await fetch("/api/auth/logout",{method:"POST"});window.location.href="/";}
- const workspace=user?(user.role==="patient"?"/appointments":user.role==="doctor"?"/admin/appointments":"/admin"):"/login";
- return <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur"><div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
- <Link href="/" className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-700 text-lg font-bold text-white">M</span><span><strong className="block text-lg leading-5 text-support">MediCare</strong><small className="text-xs text-slate-500">Appointments made simpler</small></span></Link>
- <button className="rounded-lg border px-3 py-2 text-sm md:hidden" aria-expanded={open} onClick={()=>setOpen(!open)}>Menu</button>
- <nav className={(open?"absolute left-0 right-0 top-full flex flex-col border-b bg-white p-4 shadow-lg":"hidden")+" gap-6 text-sm font-medium text-slate-600 md:static md:flex md:flex-row md:border-0 md:bg-transparent md:p-0 md:shadow-none"}>
- <Link href="/#departments" onClick={()=>setOpen(false)}>Departments</Link><Link href="/#doctors" onClick={()=>setOpen(false)}>Specialists</Link>
- {user?<><Link href={workspace}>My workspace</Link><Link href="/notifications">Notifications</Link><button onClick={signOut} className="text-left">Sign out</button></>:<><Link href="/login">Sign in</Link><Link className="btn btn-primary py-2" href="/register">Create account</Link></>}
- </nav></div></header>;
+import { useEffect, useState } from "react";
+
+type User = { fullName: string; role: string } | null;
+
+function workspaceFor(role: string) {
+  if (role === "patient") return "/patient";
+  if (role === "doctor") return "/admin/appointments";
+  if (role === "super_admin") return "/super-admin";
+  return "/admin";
+}
+
+export default function SiteHeader() {
+  const [user, setUser] = useState<User>(null);
+  const [open, setOpen] = useState(false);
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async response => {
+        const payload = await response.json();
+        if (active) setUser(response.ok ? payload.data ?? null : null);
+      })
+      .catch(() => { if (active) setUser(null); })
+      .finally(() => { if (active) setChecking(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function signOut() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.assign("/");
+  }
+
+  return <header className="mc-site-header">
+    <div className="mc-wrap mc-header-inner">
+      <Link href="/" className="mc-brand" aria-label="MediCare home"><span className="mc-brand-mark">M+</span><span>Medi<span>Care</span><small>Appointments made simpler</small></span></Link>
+      <button type="button" className="mc-mobile-menu" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(value => !value)}>{open ? "×" : "☰"}</button>
+      <nav className={"mc-main-nav " + (open ? "is-open" : "")} aria-label="Main navigation">
+        <Link href="/#departments" onClick={() => setOpen(false)}>Departments</Link>
+        <Link href="/#doctors" onClick={() => setOpen(false)}>Specialists</Link>
+        {user ? <>
+          <Link href={workspaceFor(user.role)} onClick={() => setOpen(false)}>My workspace</Link>
+          <Link href="/notifications" onClick={() => setOpen(false)}>Notifications</Link>
+          <button type="button" onClick={signOut}>Sign out</button>
+        </> : <>
+          <Link href="/login" onClick={() => setOpen(false)}>Sign in</Link>
+          <Link href="/register" className="mc-nav-cta" onClick={() => setOpen(false)}>Create account <span aria-hidden="true">→</span></Link>
+        </>}
+      </nav>
+      {checking && <span className="sr-only" role="status">Checking account…</span>}
+    </div>
+  </header>;
 }

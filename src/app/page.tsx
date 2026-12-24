@@ -1,16 +1,127 @@
 "use client";
+
 import Link from "next/link";
-import {useEffect,useState} from "react";
+import { useEffect, useState } from "react";
 import SiteHeader from "@/components/site-header";
-type Department={id:string;name:string;slug:string;description:string;icon:string};
-type Doctor={id:string;name:string;specialization:string;bio:string;experienceYears:number;department:string;departmentSlug:string};
-export default function HomePage(){
- const [departments,setDepartments]=useState<Department[]>([]);const [doctors,setDoctors]=useState<Doctor[]>([]);
- useEffect(()=>{fetch("/api/departments").then(r=>r.json()).then(v=>setDepartments(v.data??[])).catch(()=>{});fetch("/api/doctors").then(r=>r.json()).then(v=>setDoctors(v.data??[])).catch(()=>{});},[]);
- return <><SiteHeader/><main>
- <section className="relative overflow-hidden visual-grade text-white"><div className="absolute -right-24 -top-32 h-96 w-96 rounded-full bg-teal-400/10 blur-3xl"/><div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:py-28"><div className="relative"><span className="inline-flex rounded-full border border-teal-300/30 bg-teal-300/10 px-4 py-2 text-xs font-semibold tracking-wide text-teal-200">PATIENT-CENTRED CARE</span><h1 className="mt-6 max-w-2xl text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">Healthcare appointments, <span className="text-teal-300">without the runaround.</span></h1><p className="mt-6 max-w-xl text-base leading-8 text-slate-300">Find the right specialist, choose a convenient time and keep every appointment in one simple place.</p><div className="mt-8 flex flex-wrap gap-3"><Link href="/book" className="btn bg-teal-400 text-[#082337] hover:bg-teal-300">Book an appointment →</Link><Link href="/#doctors" className="btn border border-white/20 text-white hover:bg-white/5">Meet our specialists</Link></div><div className="mt-10 flex flex-wrap gap-8 text-sm text-slate-300"><span><strong className="block text-2xl text-white">8</strong>Care departments</span><span><strong className="block text-2xl text-white">24/7</strong>Online booking access</span><span><strong className="block text-2xl text-white">1 place</strong>Your appointment history</span></div></div><div className="relative"><div className="rounded-[28px] border border-white/10 bg-white/5 p-5 shadow-2xl backdrop-blur"><div className="flex items-center justify-between"><div><p className="text-xs text-teal-200">YOUR NEXT STEP</p><h2 className="mt-2 text-xl font-semibold">Book a visit</h2></div><span className="rounded-2xl bg-teal-300/15 p-3 text-2xl">✚</span></div><div className="mt-6 space-y-3">{["Choose a department","Select a specialist","Pick a date and time","Confirm your appointment"].map((x,i)=><div key={x} className="flex items-center gap-4 rounded-xl border border-white/10 bg-[#0b2235] p-4"><span className="grid h-8 w-8 place-items-center rounded-full bg-teal-300 text-sm font-bold text-[#0b2235]">{i+1}</span><span className="text-sm text-slate-200">{x}</span><span className="ml-auto text-teal-300">✓</span></div>)}</div><p className="mt-5 text-xs leading-6 text-slate-400">Your personal appointment details are protected behind your account.</p></div></div></div></section>
- <section id="departments" className="mx-auto max-w-7xl px-4 py-20 sm:px-6"><div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-brand-700">Care that fits your needs</p><h2 className="mt-3 text-3xl font-semibold text-support">Explore our departments</h2><p className="mt-2 max-w-xl text-sm leading-7 text-slate-500">Start with the area of care you need. You can view available specialists and appointment times.</p></div><Link href="/book" className="text-sm font-semibold text-brand-700">Start booking →</Link></div><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{departments.map(d=><Link key={d.id} href={"/book?department="+d.slug} className="surface card-hover p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-50 text-xl text-brand-700">✚</span><h3 className="mt-4 font-semibold">{d.name}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{d.description}</p><span className="mt-4 inline-block text-sm font-semibold text-brand-700">Explore department →</span></Link>)}</div>{departments.length===0&&<p className="mt-8 rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">Department information is being prepared.</p>}</section>
- <section id="doctors" className="bg-white py-20"><div className="mx-auto max-w-7xl px-4 sm:px-6"><p className="text-xs font-semibold uppercase tracking-[.2em] text-brand-700">Our medical team</p><h2 className="mt-3 text-3xl font-semibold text-support">Find a specialist</h2><p className="mt-2 text-sm text-slate-500">Browse available clinicians and book a consultation.</p><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{doctors.slice(0,6).map(d=><article key={d.id} className="surface p-5"><div className="flex items-center gap-4"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand-50 text-lg font-semibold text-brand-700">{d.name.split(" ").slice(-1)[0]?.[0]??"D"}</span><div><h3 className="font-semibold">{d.name}</h3><p className="text-sm text-brand-700">{d.specialization}</p></div></div><p className="mt-4 text-sm leading-6 text-slate-500">{d.bio||d.department}</p><div className="mt-4 flex items-center justify-between text-xs text-slate-500"><span>{d.department}</span><span>{d.experienceYears} years experience</span></div><Link href={"/book?doctor="+d.id} className="btn btn-secondary mt-5 w-full">Book with this specialist</Link></article>)}</div>{doctors.length===0&&<div className="mt-8 rounded-2xl border border-dashed border-slate-300 p-8 text-center"><p className="font-semibold text-support">Specialist profiles are being added.</p><p className="mt-2 text-sm text-slate-500">Please check back soon, or contact the hospital directly.</p></div>}</div></section>
- <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6"><div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-brand-700 p-8 text-white sm:flex-row sm:items-center sm:p-12"><div><h2 className="text-2xl font-semibold">Your health deserves a simpler experience.</h2><p className="mt-2 max-w-xl text-sm leading-7 text-blue-100">Create your patient account to book, review and manage appointments.</p></div><Link href="/register" className="btn bg-teal-300 text-support hover:bg-teal-200">Get started →</Link></div></section>
- </main><footer className="bg-[#102d45] px-4 py-8 text-center text-xs text-slate-400">© {new Date().getFullYear()} MediCare. Patient appointments and care coordination. <Link href="/privacy" className="ml-2 underline underline-offset-4">Privacy notice</Link></footer></>;
+
+type Department = { id: string; name: string; slug: string; description: string; icon?: string };
+type Doctor = { id: string; name: string; specialization: string; bio?: string; experienceYears?: number; department: string; departmentSlug?: string };
+
+export default function HomePage() {
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [directoryError, setDirectoryError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch("/api/departments", { cache: "no-store" }).then(async response => {
+        if (!response.ok) throw new Error("Departments are temporarily unavailable.");
+        const payload = await response.json();
+        return (payload.data ?? []) as Department[];
+      }),
+      fetch("/api/doctors", { cache: "no-store" }).then(async response => {
+        if (!response.ok) throw new Error("Specialist profiles are temporarily unavailable.");
+        const payload = await response.json();
+        return (payload.data ?? []) as Doctor[];
+      })
+    ]).then(([departmentRows, doctorRows]) => {
+      if (active) {
+        setDepartments(departmentRows);
+        setDoctors(doctorRows);
+      }
+    }).catch(() => {
+      if (active) setDirectoryError("Some directory information could not be loaded. You can still sign in or start an appointment request.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  return <>
+    <SiteHeader />
+    <main id="main">
+      <section className="mc-hero">
+        <div className="mc-wrap">
+          <div className="mc-hero-frame">
+            <div className="mc-hero-panel">
+              <div className="mc-hero-copy">
+                <span className="mc-eyebrow"><span className="mc-eyebrow-dot" />Appointments made simpler</span>
+                <h1>Book the care you need, <span>without the runaround.</span></h1>
+                <p className="mc-lead">Find a department, choose a specialist, check available appointment times and keep your visits organised in one place.</p>
+                <div className="mc-actions">
+                  <Link href="/book" className="btn btn-primary">Book an appointment <span aria-hidden="true">→</span></Link>
+                  <Link href="#doctors" className="btn btn-quiet">Find a specialist</Link>
+                </div>
+                <div className="mc-trust-row">
+                  <span><strong>{departments.length || "—"}</strong> Departments</span>
+                  <span><strong>{doctors.length || "—"}</strong> Specialist profiles</span>
+                  <span><strong>One</strong> Appointment history</span>
+                </div>
+              </div>
+              <div className="mc-hero-visual" aria-label="Appointment booking illustration">
+                <div className="mc-visual-orbit mc-orbit-one" />
+                <div className="mc-visual-orbit mc-orbit-two" />
+                <div className="mc-visual-core"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/><path d="M3.2 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.3"/></svg></div>
+                <div className="mc-float-card mc-float-top"><span className="mc-float-icon">✓</span><span><b>Appointment request</b><small>Securely submitted</small></span></div>
+                <div className="mc-float-card mc-float-right"><span className="mc-float-icon">◷</span><span><b>Choose a time</b><small>Check live availability</small></span></div>
+                <div className="mc-float-card mc-float-bottom"><span className="mc-avatar">MC</span><span><b>Your care, organised</b><small>Appointments in one place</small></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="mc-proof">
+        <div className="mc-wrap mc-proof-grid">
+          <div><strong>01</strong><span>Choose a department and specialist</span></div>
+          <div><strong>02</strong><span>See appointment availability</span></div>
+          <div><strong>03</strong><span>Submit and track your request</span></div>
+          <div><strong>04</strong><span>Receive appointment updates</span></div>
+        </div>
+      </section>
+
+      <section className="mc-section">
+        <div className="mc-wrap">
+          <div className="mc-section-heading">
+            <div><span className="mc-kicker">A straightforward process</span><h2>How MediCare works</h2><p>From finding the right care team to keeping track of your appointment, the process stays clear at every step.</p></div>
+            <Link href="/book" className="mc-text-link">Start booking <span aria-hidden="true">→</span></Link>
+          </div>
+          <div className="mc-step-grid">
+            <article className="mc-step-card"><span className="mc-step-number">01</span><span className="mc-step-icon">⌕</span><h3>Find your specialist</h3><p>Browse departments and available doctor profiles before choosing who to see.</p></article>
+            <article className="mc-step-card"><span className="mc-step-number">02</span><span className="mc-step-icon">▦</span><h3>Choose a suitable time</h3><p>Check the available dates and time slots for the specialist you selected.</p></article>
+            <article className="mc-step-card"><span className="mc-step-number">03</span><span className="mc-step-icon">✓</span><h3>Manage your visit</h3><p>Review your request, follow its status and receive updates through your account.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section className="mc-section mc-section-muted" id="departments">
+        <div className="mc-wrap">
+          <div className="mc-section-heading">
+            <div><span className="mc-kicker">Explore care options</span><h2>Browse departments</h2><p>Choose the department that best matches the type of appointment you need.</p></div>
+            <Link href="/book" className="mc-text-link">Book a visit <span aria-hidden="true">→</span></Link>
+          </div>
+          {directoryError && <p className="mc-inline-notice" role="status">{directoryError}</p>}
+          {loading ? <div className="mc-loading-grid" aria-label="Loading departments">{[1,2,3,4].map(n=><div className="mc-skeleton" key={n}/>)}</div> :
+            departments.length ? <div className="mc-department-grid">{departments.map((department,index)=><Link key={department.id} href={"/book?department="+encodeURIComponent(department.slug)} className="mc-department-card"><span className="mc-dept-icon">{["✚","♡","⌕","✳"][index%4]}</span><span className="mc-dept-count">DEPARTMENT {String(index+1).padStart(2,"0")}</span><h3>{department.name}</h3><p>{department.description || "Explore appointment options and available specialists."}</p><span className="mc-card-link">Explore department <b aria-hidden="true">↗</b></span></Link>)}</div> :
+            <div className="mc-empty"><h3>Department directory is being prepared</h3><p>Please check again shortly or sign in to manage an existing appointment.</p><Link href="/login" className="btn btn-quiet">Sign in</Link></div>}
+        </div>
+      </section>
+
+      <section className="mc-section" id="doctors">
+        <div className="mc-wrap">
+          <div className="mc-section-heading">
+            <div><span className="mc-kicker">Meet the care team</span><h2>Find a specialist</h2><p>Explore the doctor profiles currently available in the MediCare directory.</p></div>
+            <Link href="/book" className="mc-text-link">View booking options <span aria-hidden="true">→</span></Link>
+          </div>
+          {doctors.length ? <div className="mc-doctor-grid">{doctors.slice(0,6).map(doctor=><article key={doctor.id} className="mc-doctor-card"><div className="mc-doctor-head"><span className="mc-doctor-avatar">{doctor.name.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span className="mc-doctor-verified">Directory profile</span></div><h3>{doctor.name}</h3><p className="mc-doctor-specialty">{doctor.specialization}</p><p className="mc-doctor-bio">{doctor.bio || doctor.department}</p><div className="mc-doctor-meta"><span>{doctor.department}</span>{doctor.experienceYears ? <span>{doctor.experienceYears} years' experience</span> : null}</div><Link href={"/book?doctor="+encodeURIComponent(doctor.id)} className="btn btn-secondary mc-doctor-cta">Book with this specialist <span aria-hidden="true">→</span></Link></article>)}</div> :
+            <div className="mc-empty"><h3>Specialist profiles will appear here</h3><p>There are no public doctor profiles to display right now.</p></div>}
+        </div>
+      </section>
+
+      <section className="mc-final-cta">
+        <div className="mc-wrap mc-final-inner"><div><span className="mc-kicker mc-kicker-light">Your next step</span><h2>Make your next appointment easier.</h2><p>Create a patient account to request visits and manage your appointment history.</p></div><div className="mc-actions"><Link href="/register" className="btn mc-cta-white">Create patient account <span aria-hidden="true">→</span></Link><Link href="/login" className="mc-cta-link">Already registered? Sign in</Link></div></div>
+      </section>
+    </main>
+    <footer className="mc-footer"><div className="mc-wrap mc-footer-inner"><Link href="/" className="mc-footer-brand">Medi<span>Care</span></Link><p>Appointment coordination made clearer. MediCare is not an emergency medical service.</p><div><Link href="/privacy">Privacy notice</Link><span>© {new Date().getFullYear()} MediCare</span></div></div></footer>
+  </>;
 }
