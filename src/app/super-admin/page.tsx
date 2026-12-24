@@ -1,11 +1,60 @@
 "use client";
-import {useEffect,useState} from "react";
-type Data={users:{role:string;total:number}[];appointments:{status:string;total:number}[];departments:number;doctors:{total:number;active:number};recentAudit:{id:string;action:string;entity_type:string;created_at:string}[];rateLimitKeys:number;generatedAt:string};
-export default function SuperAdminDashboard(){
- const [data,setData]=useState<Data|null>(null),[error,setError]=useState("");
- useEffect(()=>{fetch("/api/super-admin/overview",{cache:"no-store"}).then(async r=>{const v=await r.json();if(!r.ok)throw new Error(v.error||"Unable to load overview");setData(v.data);}).catch(e=>setError(e.message));},[]);
- if(error)return <div role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-5 text-red-200">{error}</div>;
- if(!data)return <p className="text-slate-400">Loading platform metrics…</p>;
- const cards=[["Registered users",data.users.reduce((n,x)=>n+x.total,0)],["Doctors",data.doctors.total],["Active doctors",data.doctors.active],["Departments",data.departments],["Rate-limit identities",data.rateLimitKeys]];
- return <div className="space-y-8"><section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value])=><article key={label} className="rounded-2xl border border-white/10 bg-white/[.04] p-5"><p className="text-sm text-slate-400">{label}</p><p className="mt-3 text-3xl font-semibold">{value}</p></article>)}</section><section className="grid gap-6 xl:grid-cols-2"><article className="rounded-2xl border border-white/10 bg-white/[.04] p-5"><h2 className="mb-4 font-semibold">Users by role</h2>{data.users.map(x=><div key={x.role} className="flex justify-between border-b border-white/5 py-3 text-sm"><span className="capitalize text-slate-300">{x.role.replaceAll("_"," ")}</span><strong>{x.total}</strong></div>)}</article><article className="rounded-2xl border border-white/10 bg-white/[.04] p-5"><h2 className="mb-4 font-semibold">Appointments by status</h2>{data.appointments.map(x=><div key={x.status} className="flex justify-between border-b border-white/5 py-3 text-sm"><span className="capitalize text-slate-300">{x.status.replaceAll("_"," ")}</span><strong>{x.total}</strong></div>)}</article></section><section className="rounded-2xl border border-white/10 bg-white/[.04] p-5"><h2 className="mb-4 font-semibold">Recent platform audit activity</h2>{data.recentAudit.length?data.recentAudit.map(x=><div key={x.id} className="flex flex-wrap justify-between gap-2 border-b border-white/5 py-3 text-sm"><span>{x.action} · {x.entity_type}</span><time className="text-slate-500">{new Date(x.created_at).toLocaleString()}</time></div>):<p className="text-sm text-slate-400">No audit activity recorded.</p>}</section><p className="text-xs text-slate-500">Snapshot generated {new Date(data.generatedAt).toLocaleString()}. Metrics are operational summaries, not a live observability alert feed.</p></div>;
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Data = {
+  users: { role: string; total: number }[];
+  appointments: { status: string; total: number }[];
+  departments: number;
+  doctors: { total: number; active: number };
+  recentAudit: { id: string; action: string; entity_type: string; created_at: string }[];
+  rateLimitKeys: number;
+  generatedAt: string;
+};
+
+export default function SuperAdminDashboard() {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/super-admin/overview", { cache: "no-store" })
+      .then(async response => {
+        const payload = await response.json();
+        if (!response.ok || !payload.success) throw new Error(payload.error || "Platform overview could not be loaded.");
+        if (active) setData(payload.data);
+      })
+      .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "Platform overview could not be loaded."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const totalUsers = data?.users.reduce((total, item) => total + item.total, 0) ?? 0;
+  const totalAppointments = data?.appointments.reduce((total, item) => total + item.total, 0) ?? 0;
+
+  if (loading) return <div className="mc-platform-loading" role="status">Loading platform metrics…</div>;
+  if (error || !data) return <div className="mc-platform-error" role="alert">{error || "Platform metrics are unavailable."}</div>;
+
+  return <div className="mc-platform-dashboard">
+    <section className="mc-platform-heading"><div><span>PLATFORM GOVERNANCE</span><h1>Platform overview</h1><p>Aggregate operational visibility across MediCare. Patient-level records are not available in this workspace.</p></div><span className="mc-platform-badge">Super Admin</span></section>
+    <section className="mc-platform-stats">
+      {[
+        ["Registered accounts",totalUsers,"Across all account roles"],
+        ["Appointments",totalAppointments,"Aggregate appointment records"],
+        ["Active doctors",data.doctors.active,"Of "+data.doctors.total+" doctor profiles"],
+        ["Departments",data.departments,"Active directory departments"],
+        ["Rate-limit identities",data.rateLimitKeys,"Security control records"]
+      ].map(([label,value,note])=><article key={String(label)}><span>{label}</span><strong>{Number(value).toLocaleString()}</strong><small>{note}</small></article>)}
+    </section>
+    <section className="mc-platform-grid">
+      <article className="mc-platform-panel"><div className="mc-platform-panel-head"><div><h2>Accounts by role</h2><p>Aggregated account counts only.</p></div></div>{data.users.map(item=><div className="mc-platform-row" key={item.role}><span>{item.role.replaceAll("_"," ")}</span><strong>{item.total.toLocaleString()}</strong></div>)}</article>
+      <article className="mc-platform-panel"><div className="mc-platform-panel-head"><div><h2>Appointments by status</h2><p>Platform-wide totals without patient details.</p></div></div>{data.appointments.map(item=><div className="mc-platform-row" key={item.status}><span>{item.status.replaceAll("_"," ")}</span><strong>{item.total.toLocaleString()}</strong></div>)}</article>
+    </section>
+    <article className="mc-platform-panel mc-platform-audit"><div className="mc-platform-panel-head"><div><h2>Recent platform audit activity</h2><p>Recorded platform-level actions.</p></div><Link href="/super-admin/administrators">Manage administrators →</Link></div>
+      {data.recentAudit.length ? data.recentAudit.map(item=><div className="mc-platform-audit-row" key={item.id}><span><b>{item.action.replaceAll("_"," ")}</b><small>{item.entity_type.replaceAll("_"," ")}</small></span><time>{new Date(item.created_at).toLocaleString()}</time></div>) : <p className="mc-platform-empty">No platform audit activity is available.</p>}
+    </article>
+    <p className="mc-platform-footnote">Snapshot generated {new Date(data.generatedAt).toLocaleString()}. These metrics are operational summaries, not a live monitoring alert feed.</p>
+  </div>;
 }

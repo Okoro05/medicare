@@ -1,10 +1,70 @@
 "use client";
+
 import Link from "next/link";
-import {useState} from "react";
-import {useRouter} from "next/navigation";
-import SiteHeader from "@/components/site-header";
-export default function LoginPage(){
- const router=useRouter();const [email,setEmail]=useState("");const [password,setPassword]=useState("");const [error,setError]=useState("");const [busy,setBusy]=useState(false);
- async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password})});const v=await r.json();setBusy(false);if(!v.success){setError(v.error==="RATE_LIMITED"?"Too many attempts. Wait before trying again.":"The email or password is incorrect.");return;}const requested=new URLSearchParams(window.location.search).get("next");const safeNext=requested&&requested.startsWith("/")&&!requested.startsWith("//")?requested:null;router.replace(safeNext??(v.data.role==="patient"?"/patient":v.data.role==="doctor"?"/admin/appointments":v.data.role==="super_admin"?"/super-admin":"/admin"));}
- return <><SiteHeader/><main className="mx-auto grid min-h-[80vh] max-w-6xl items-center gap-10 px-4 py-12 lg:grid-cols-2"><div className="hidden rounded-3xl bg-[#102d45] p-12 text-white lg:block"><p className="text-xs font-semibold uppercase tracking-[.2em] text-teal-300">Welcome back</p><h1 className="mt-4 text-4xl font-semibold leading-tight">Your care journey, all in one place.</h1><p className="mt-5 max-w-md text-sm leading-7 text-slate-300">Sign in to manage appointments, check visit details and stay connected with your care team.</p></div><form onSubmit={submit} className="surface mx-auto w-full max-w-md p-7 sm:p-9"><h1 className="text-2xl font-semibold text-support">Sign in to MediCare</h1><p className="mt-2 text-sm text-slate-500">Use your registered email and password.</p>{error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}<label className="mt-6 block text-sm font-medium">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className="field mt-2"/></label><label className="mt-4 block text-sm font-medium">Password<input required type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="field mt-2"/></label><button disabled={busy} className="btn btn-primary mt-6 w-full disabled:opacity-60">{busy?"Signing in…":"Sign in"}</button><p className="mt-5 text-center text-sm text-slate-500">New to MediCare? <Link href="/register" className="font-semibold text-brand-700">Create an account</Link></p></form></main></>;
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        setError(payload.error === "RATE_LIMITED"
+          ? "Too many sign-in attempts. Please wait before trying again."
+          : "The email address or password is incorrect.");
+        return;
+      }
+      const requested = new URLSearchParams(window.location.search).get("next");
+      const safeNext = requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : null;
+      const destinations: Record<string, string> = {
+        patient: "/patient",
+        doctor: "/admin/appointments",
+        receptionist: "/admin",
+        admin: "/admin",
+        super_admin: "/super-admin"
+      };
+      router.replace(safeNext ?? destinations[payload.data.role] ?? "/login");
+      router.refresh();
+    } catch {
+      setError("We could not reach MediCare. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <main className="mc-auth-page">
+    <section className="mc-auth-aside">
+      <Link href="/" className="mc-brand mc-auth-brand"><span className="mc-brand-mark">M+</span><span>Medi<span>Care</span><small>Appointments made simpler</small></span></Link>
+      <div className="mc-auth-message"><span className="mc-kicker mc-kicker-light">Welcome back</span><h1>Your care journey, organised in one place.</h1><p>Sign in to manage appointments, check visit details and stay connected with your care team.</p><div className="mc-auth-points"><span>✓ Secure account access</span><span>✓ Appointment updates</span><span>✓ Your own patient workspace</span></div></div>
+      <p className="mc-auth-aside-foot">MediCare · Healthcare appointment coordination</p>
+    </section>
+    <section className="mc-auth-main">
+      <form onSubmit={submit} className="mc-auth-card">
+        <Link href="/" className="mc-auth-back">← Back to home</Link>
+        <span className="mc-kicker">Your account</span>
+        <h2>Sign in to MediCare</h2>
+        <p className="mc-auth-subtitle">Enter the email and password linked to your account.</p>
+        {error && <div className="mc-auth-error" role="alert">{error}</div>}
+        <label className="mc-auth-label">Email address<input className="field" required type="email" autoComplete="email" value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com"/></label>
+        <label className="mc-auth-label">Password<input className="field" required type="password" autoComplete="current-password" value={password} onChange={event=>setPassword(event.target.value)} placeholder="Enter your password"/></label>
+        <button className="btn btn-primary mc-auth-submit" type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"} <span aria-hidden="true">→</span></button>
+        <p className="mc-auth-switch">New to MediCare? <Link href="/register">Create a patient account</Link></p>
+        <p className="mc-auth-privacy">Your account is protected by MediCare's secure sign-in process. Never share your password with anyone.</p>
+      </form>
+    </section>
+  </main>;
 }

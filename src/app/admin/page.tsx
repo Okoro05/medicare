@@ -1,11 +1,92 @@
 "use client";
+
 import Link from "next/link";
-import {useEffect,useState} from "react";
-type Overview={today:number;pending:number;upcoming:number;completed:number;patients:number;doctors:number;departments:number;trend:{day:string;total:number}[];recent:{id:string;bookingReference:string;date:string;time:string;status:string;patientName:string;doctorName:string;department:string}[]};
-function Metric({label,value,detail,icon}:{label:string;value:number;detail:string;icon:string}){return <div className="surface p-5"><div className="flex items-center justify-between"><p className="text-sm text-slate-500">{label}</p><span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-50 text-lg text-brand-700">{icon}</span></div><p className="mt-3 text-3xl font-semibold text-support">{value.toLocaleString()}</p><p className="mt-1 text-xs text-slate-400">{detail}</p></div>}
-export default function AdminDashboard(){
- const [data,setData]=useState<Overview|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");
- async function load(){setError("");const r=await fetch("/api/admin/overview",{cache:"no-store"});const v=await r.json();if(v.success)setData(v.data);else setError("The dashboard data could not be loaded.");setLoading(false);}
- useEffect(()=>{void load();},[]);
- return <><div className="visual-grade-soft rounded-2xl p-5 sm:p-6 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-brand-700">Operations overview</p><h1 className="mt-2 text-3xl font-semibold text-support">Clinic overview</h1><p className="mt-2 text-sm text-slate-500">Monitor appointments, patients and care-team activity.</p></div><button onClick={()=>{setLoading(true);void load();}} className="btn btn-quiet">↻ Refresh</button></div>{error&&<p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}{loading?<p className="mt-8 text-sm text-slate-500">Loading clinic data…</p>:data&&<><section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Today's appointments" value={data.today} detail="Scheduled for today" icon="▣"/><Metric label="Awaiting confirmation" value={data.pending} detail="Requests needing review" icon="◷"/><Metric label="Upcoming confirmed" value={data.upcoming} detail="Future confirmed visits" icon="✓"/><Metric label="Completed visits" value={data.completed} detail="All-time completed" icon="＋"/></section><section className="mt-5 grid gap-5 xl:grid-cols-[1.3fr_.7fr]"><div className="surface p-5"><div className="flex items-center justify-between"><div><h2 className="font-semibold text-support">Appointment activity</h2><p className="mt-1 text-xs text-slate-500">Bookings received over the last seven days.</p></div><Link href="/admin/appointments" className="text-xs font-semibold text-brand-700">View appointments →</Link></div><div className="mt-7 flex h-44 items-end gap-3">{(data.trend??[]).map(t=>{const max=Math.max(1,...data.trend.map(x=>x.total));return <div key={t.day} className="flex flex-1 flex-col items-center gap-2"><span className="text-xs font-semibold text-slate-600">{t.total}</span><div className="w-full rounded-t-lg bg-brand-500" style={{height:Math.max(5,t.total/max*115)+"px"}}/><span className="text-[10px] text-slate-400">{new Date(t.day).toLocaleDateString(undefined,{weekday:"short"})}</span></div>})}</div></div><div className="surface p-5"><h2 className="font-semibold text-support">Clinic directory</h2><p className="mt-1 text-xs text-slate-500">Active service capacity.</p><div className="mt-5 space-y-4">{[[data.patients,"Patients","/admin/patients"],[data.doctors,"Doctors","/admin/doctors"],[data.departments,"Departments","/admin/departments"]].map(([v,label,href])=><Link key={String(label)} href={String(href)} className="flex items-center justify-between border-b border-slate-100 pb-3"><span className="text-sm text-slate-600">{String(label)}</span><strong className="text-xl text-support">{Number(v)}</strong></Link>)}</div></div></section><section className="surface mt-5 overflow-hidden"><div className="flex items-center justify-between border-b border-slate-100 p-5"><div><h2 className="font-semibold text-support">Recent appointments</h2><p className="mt-1 text-xs text-slate-500">Latest activity across the clinic.</p></div><Link href="/admin/appointments" className="text-xs font-semibold text-brand-700">Open queue →</Link></div>{data.recent.length===0?<p className="p-8 text-center text-sm text-slate-500">No appointments have been booked yet.</p>:<div className="divide-y divide-slate-100">{data.recent.map(a=><div key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="text-sm font-semibold">{a.patientName} <span className="font-normal text-slate-400">· {a.bookingReference}</span></p><p className="mt-1 text-xs text-slate-500">{a.doctorName} · {a.department}</p></div><div className="text-right"><p className="text-sm">{new Date(a.date).toLocaleDateString()} · {String(a.time).slice(0,5)}</p><span className="text-xs capitalize text-brand-700">{a.status.replace("_"," ")}</span></div></div>)}</div>}</section></>}</>;
+import { useEffect, useMemo, useState } from "react";
+
+type Overview = {
+  today: number; pending: number; upcoming: number; completed: number;
+  patients: number; doctors: number; departments: number;
+  trend: { day: string; total: number }[];
+  recent: { id: string; bookingReference: string; date: string; time: string; status: string; patientName: string; doctorName: string; department: string }[];
+};
+
+function Stat({ label, value, hint, icon, tone }: { label: string; value: number; hint: string; icon: string; tone: string }) {
+  return <article className="mc-stat-card">
+    <div className="mc-stat-top"><span>{label}</span><span className={"mc-stat-icon "+tone} aria-hidden="true">{icon}</span></div>
+    <strong>{value.toLocaleString()}</strong><small>{hint}</small>
+  </article>;
+}
+
+export default function AdminDashboard() {
+  const [data, setData] = useState<Overview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch("/api/admin/overview", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) throw new Error("Clinic overview could not be loaded.");
+      setData(payload.data);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Clinic overview could not be loaded.");
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  const maxTrend = useMemo(() => Math.max(1, ...(data?.trend ?? []).map(item => item.total)), [data]);
+  const pendingItems = data?.recent.filter(item => item.status === "pending") ?? [];
+
+  return <div className="mc-dashboard">
+    <section className="mc-dashboard-heading">
+      <div><span className="mc-kicker">Clinic operations</span><h1>Clinic overview</h1><p>A live summary of appointment activity and clinic directory records.</p></div>
+      <div className="mc-dashboard-actions"><button type="button" className="btn btn-quiet" onClick={()=>void load()} disabled={loading}>↻ Refresh</button><Link href="/admin/appointments" className="btn btn-primary">Open appointment queue <span aria-hidden="true">→</span></Link></div>
+    </section>
+
+    {error && <div className="mc-dashboard-error" role="alert">{error}<button type="button" onClick={()=>void load()}>Try again</button></div>}
+    {loading ? <div className="mc-dashboard-loading" role="status">Loading clinic data…</div> : data && <>
+      <section className="mc-stats-grid">
+        <Stat label="Today's appointments" value={data.today} hint="Scheduled for today" icon="▦" tone="blue"/>
+        <Stat label="Awaiting confirmation" value={data.pending} hint="Requests requiring review" icon="◷" tone="amber"/>
+        <Stat label="Upcoming confirmed" value={data.upcoming} hint="Future confirmed visits" icon="✓" tone="green"/>
+        <Stat label="Completed visits" value={data.completed} hint="Appointments completed" icon="＋" tone="violet"/>
+      </section>
+
+      <section className="mc-dashboard-grid">
+        <article className="mc-panel mc-activity-panel">
+          <div className="mc-panel-heading"><div><h2>Appointment activity</h2><p>Bookings recorded over the last seven days.</p></div><span className="mc-panel-tag">Last 7 days</span></div>
+          {data.trend.length ? <div className="mc-chart" role="img" aria-label={"Appointment counts for "+data.trend.map(x=>x.day+": "+x.total).join(", ")}>
+            {data.trend.map(item=><div className="mc-chart-column" key={item.day}><strong>{item.total}</strong><div className="mc-chart-track"><i style={{height:Math.max(4,item.total/maxTrend*100)+"%"}}/></div><span>{new Date(item.day+"T12:00:00").toLocaleDateString("en",{weekday:"short"})}</span></div>)}
+          </div> : <div className="mc-chart-empty">No appointment activity is available for this period.</div>}
+        </article>
+        <article className="mc-panel">
+          <div className="mc-panel-heading"><div><h2>Clinic directory</h2><p>Current directory totals.</p></div></div>
+          <div className="mc-directory-list">
+            <Link href="/admin/patients"><span className="mc-directory-icon">♙</span><span>Patients<small>Registered patient accounts</small></span><strong>{data.patients.toLocaleString()}</strong></Link>
+            <Link href="/admin/doctors"><span className="mc-directory-icon">✚</span><span>Doctors<small>Active doctor profiles</small></span><strong>{data.doctors.toLocaleString()}</strong></Link>
+            <Link href="/admin/departments"><span className="mc-directory-icon">⌂</span><span>Departments<small>Active departments</small></span><strong>{data.departments.toLocaleString()}</strong></Link>
+          </div>
+        </article>
+      </section>
+
+      <section className="mc-dashboard-grid mc-dashboard-grid-bottom">
+        <article className="mc-panel">
+          <div className="mc-panel-heading"><div><h2>Recent appointments</h2><p>Latest appointments visible to your staff role.</p></div><Link href="/admin/appointments" className="mc-text-link">View all →</Link></div>
+          {data.recent.length ? <div className="mc-recent-list">{data.recent.map(item=><div className="mc-recent-row" key={item.id}><div className="mc-recent-person"><span className="mc-person-avatar">{item.patientName.split(" ").map(part=>part[0]).slice(0,2).join("").toUpperCase()}</span><span><b>{item.patientName}</b><small>{item.bookingReference} · {item.doctorName}</small></span></div><div className="mc-recent-meta"><span>{new Date(item.date).toLocaleDateString()} · {String(item.time).slice(0,5)}</span><span className={"mc-status-pill "+item.status}>{item.status.replaceAll("_"," ")}</span></div></div>)}</div> : <div className="mc-chart-empty">No appointments have been recorded yet.</div>}
+        </article>
+        <article className="mc-panel">
+          <div className="mc-panel-heading"><div><h2>Needs attention</h2><p>Items requiring follow-up.</p></div></div>
+          <div className="mc-attention-list">
+            <div><span className="mc-attention-icon amber">◷</span><span><b>{data.pending.toLocaleString()} pending requests</b><small>Review appointment requests awaiting confirmation.</small></span><Link href="/admin/appointments">Review</Link></div>
+            <div><span className="mc-attention-icon blue">▤</span><span><b>Audit and activity</b><small>Review recorded staff and system actions.</small></span><Link href="/admin/audit">Open</Link></div>
+            <div><span className="mc-attention-icon green">◉</span><span><b>System health</b><small>Check current application health indicators.</small></span><Link href="/admin/system-health">Check</Link></div>
+          </div>
+        </article>
+      </section>
+      <p className="mc-dashboard-footnote">Dashboard figures are operational summaries from MediCare records. Patient details are shown only within the staff role's existing access scope.</p>
+    </>}
+  </div>;
 }
