@@ -27,24 +27,18 @@ export const workspaceNavigation: Record<WorkspaceKey, WorkspaceNavItem[]> = {
     {group:"Account",label:"Notifications",href:"/notifications",icon:"bell"}
   ],
   doctor: [
-    {group:"Today",label:"Dashboard",href:"/doctor",icon:"layout-dashboard"},
-    {group:"Today",label:"Daily schedule",href:"/doctor/schedule",icon:"calendar-days"},
-    {group:"Today",label:"Patient queue",href:"/doctor/queue",icon:"users"},
-    {group:"Calendar",label:"Weekly schedule",href:"/doctor/weekly",icon:"calendar-range"},
-    {group:"Calendar",label:"Monthly calendar",href:"/doctor/monthly",icon:"calendar"},
-    {group:"Account",label:"Account security",href:"/doctor/security",icon:"shield-check"}
+    {group:"Clinical day",label:"Appointments",href:"/admin/appointments",icon:"calendar-check"},
+    {group:"Clinical day",label:"Notifications",href:"/notifications",icon:"bell"}
   ],
   receptionist: [
-    {group:"Front desk",label:"Dashboard",href:"/reception",icon:"layout-dashboard"},
-    {group:"Front desk",label:"Appointments",href:"/reception/appointments",icon:"calendar-check"},
-    {group:"Front desk",label:"Patient lookup",href:"/reception/patients",icon:"search"},
-    {group:"Front desk",label:"Check-in queue",href:"/reception/queue",icon:"list-check"}
+    {group:"Front desk",label:"Overview",href:"/admin",icon:"layout-dashboard"},
+    {group:"Front desk",label:"Appointments",href:"/admin/appointments",icon:"calendar-check"},
+    {group:"Front desk",label:"Patient lookup",href:"/admin/patients",icon:"search"},
+    {group:"Front desk",label:"Notifications",href:"/notifications",icon:"bell"}
   ],
   "clinic-admin": [
     {group:"Overview",label:"Dashboard",href:"/admin",icon:"layout-dashboard"},
     {group:"Care",label:"Appointments",href:"/admin/appointments",icon:"calendar-check"},
-    {group:"Care",label:"Appointment calendar",href:"/admin/calendar",icon:"calendar-days"},
-    {group:"Care",label:"Queue management",href:"/admin/queue",icon:"list-ordered"},
     {group:"Directory",label:"Patients",href:"/admin/patients",icon:"users"},
     {group:"Directory",label:"Doctors",href:"/admin/doctors",icon:"stethoscope"},
     {group:"Directory",label:"Departments",href:"/admin/departments",icon:"building-2"},
@@ -56,8 +50,6 @@ export const workspaceNavigation: Record<WorkspaceKey, WorkspaceNavItem[]> = {
   "super-admin": [
     {group:"Platform",label:"Platform overview",href:"/super-admin",icon:"layout-dashboard"},
     {group:"Platform",label:"Administrators",href:"/super-admin/administrators",icon:"users"},
-    {group:"Governance",label:"Security & access",href:"/super-admin/security",icon:"shield"},
-    {group:"Governance",label:"Platform health",href:"/super-admin/health",icon:"activity"}
   ]
 };
 
