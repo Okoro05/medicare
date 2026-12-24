@@ -1,126 +1,102 @@
 "use client";
-
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
-type Appointment = {
-  id: string;
-  bookingReference: string;
-  date: string;
-  time: string;
-  status: string;
-  doctorName: string;
-  specialization: string;
-  department: string;
+type Appointment = { id:string; bookingReference:string; date:string; time:string; status:string; doctorName:string; specialization:string; department:string };
+type Notice = { id:string; title:string; body:string; readAt:string|null; createdAt:string };
+type Patient = { fullName:string } | null;
+
+const dateLabel = (value:string) => new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short"}).format(new Date(value.slice(0,10)+"T12:00:00"));
+const timeLabel = (value:string) => {
+  const [h,m] = value.slice(0,5).split(":").map(Number);
+  if (!Number.isFinite(h)||!Number.isFinite(m)) return value;
+  const d = new Date(); d.setHours(h,m,0,0);
+  return new Intl.DateTimeFormat("en-NG",{hour:"numeric",minute:"2-digit"}).format(d);
 };
-type Patient = { fullName: string } | null;
-
-function dateOnly(value: string) {
-  return new Date(value.slice(0, 10) + "T00:00:00");
-}
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("en-NG", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(dateOnly(value));
-}
-function Metric({ label, value, note }: { label: string; value: number; note: string }) {
-  return <article className="surface p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-3 text-3xl font-semibold text-[#103b3b]">{value.toLocaleString()}</p><p className="mt-1 text-xs text-slate-400">{note}</p></article>;
-}
 
 export default function PatientDashboard() {
-  const [patient, setPatient] = useState<Patient>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const router = useRouter();
+  const [patient,setPatient] = useState<Patient>(null);
+  const [appointments,setAppointments] = useState<Appointment[]>([]);
+  const [notifications,setNotifications] = useState<Notice[]>([]);
+  const [unread,setUnread] = useState(0);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      fetch("/api/auth/me", { cache: "no-store" }).then(async response => {
-        const payload = await response.json();
-        if (!response.ok || payload.data?.role !== "patient") throw new Error("Please sign in with your patient account.");
-        return payload.data as Patient;
-      }),
-      fetch("/api/appointments", { cache: "no-store" }).then(async response => {
-        const payload = await response.json();
-        if (!response.ok || !payload.success) throw new Error("Your appointment summary could not be loaded.");
-        return payload.data as Appointment[];
-      })
-    ]).then(([profile, items]) => {
-      if (active) {
-        setPatient(profile);
-        setAppointments(items ?? []);
-      }
-    }).catch(reason => {
-      if (active) setError(reason instanceof Error ? reason.message : "The patient dashboard could not be loaded.");
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const [pr,ar,nr] = await Promise.all([
+        fetch("/api/auth/me",{cache:"no-store"}),
+        fetch("/api/appointments",{cache:"no-store"}),
+        fetch("/api/notifications",{cache:"no-store"})
+      ]);
+      if (pr.status===401 || ar.status===401) { router.replace("/login?next=/patient"); return; }
+      const [p,a,n] = await Promise.all([pr.json(),ar.json(),nr.json()]);
+      if (!pr.ok || p.data?.role!=="patient") { router.replace("/login?next=/patient"); return; }
+      if (!ar.ok || !a.success) throw new Error("Your appointment summary could not be loaded. Please try again.");
+      setPatient(p.data); setAppointments(a.data??[]);
+      if (nr.ok && n.success) { setNotifications(n.data?.items??[]); setUnread(n.data?.unreadCount??0); }
+      else { setNotifications([]); setUnread(0); }
+    } catch (e) { setError(e instanceof Error?e.message:"We could not load your dashboard."); }
+    finally { setLoading(false); }
+  },[router]);
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
-  const upcoming = useMemo(() => appointments
-    .filter(item => ["pending", "confirmed"].includes(item.status) && item.date.slice(0, 10) >= today)
-    .sort((a, b) => (a.date + String(a.time)).localeCompare(b.date + String(b.time))), [appointments, today]);
-  const completed = appointments.filter(item => item.status === "completed").length;
-  const pending = appointments.filter(item => item.status === "pending").length;
-  const nextVisit = upcoming[0];
+  useEffect(()=>{ void load(); },[load]);
+  const today = new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Lagos"}).format(new Date());
+  const upcoming = useMemo(()=>appointments
+    .filter(a=>["pending","confirmed","checked_in"].includes(a.status)&&a.date.slice(0,10)>=today)
+    .sort((a,b)=>(a.date.slice(0,10)+a.time).localeCompare(b.date.slice(0,10)+b.time)),[appointments,today]);
+  const next = upcoming[0];
+  const firstName = patient?.fullName?.trim().split(/\s+/)[0];
 
-  return (
-    <div className="space-y-7">
-      <section className="visual-grade relative overflow-hidden rounded-3xl p-6 text-white sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-teal-300/15 blur-3xl" />
-        <div className="relative flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[.2em] text-teal-200">Patient home</p>
-            <h1 className="mt-3 text-3xl font-semibold sm:text-4xl">Welcome{patient?.fullName ? ", " + patient.fullName.split(" ")[0] : " back"}</h1>
-            <p className="mt-3 max-w-xl text-sm leading-7 text-teal-50/80">Your appointments and care updates are gathered here. You can book a visit or review an existing request at any time.</p>
-          </div>
-          <Link href="/book" className="btn bg-teal-300 text-[#103b3b] hover:bg-teal-200">Book an appointment <span aria-hidden="true">→</span></Link>
-        </div>
+  return <main className="mx-auto w-full max-w-7xl space-y-6">
+    <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div><p className="text-xs font-bold uppercase tracking-[.16em] text-accent-700">Patient workspace</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">Hello{firstName?`, ${firstName}`:""}</h1>
+        <p className="mt-2 text-sm text-ink-600">Here is what is coming up.</p></div>
+      <Link href="/book" className="btn btn-primary self-start sm:self-auto">＋ Book an appointment</Link>
+    </header>
+
+    {error&&<div role="alert" className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"><span>{error}</span><button onClick={()=>void load()} className="font-semibold underline">Try again</button></div>}
+
+    {loading?<div role="status" aria-label="Loading dashboard" className="space-y-4"><div className="surface h-44 animate-pulse bg-slate-100"/><div className="grid gap-4 lg:grid-cols-2"><div className="surface h-56 animate-pulse bg-slate-100"/><div className="surface h-56 animate-pulse bg-slate-100"/></div><span className="sr-only">Loading appointments and notifications…</span></div>:<>
+      <section aria-labelledby="next-appointment-title" className="surface overflow-hidden border-l-[5px] border-l-accent-700 p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-sm font-medium text-ink-600">Your next appointment</p>
+          {next?<><h2 id="next-appointment-title" className="mt-2 text-2xl font-bold tracking-tight text-ink-900">{dateLabel(next.date)} · {timeLabel(next.time)}</h2>
+            <p className="mt-2 text-sm leading-6 text-ink-600">{next.doctorName} · {next.specialization} · {next.department}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-2"><span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold capitalize text-sky-800">{next.status.replaceAll("_"," ")}</span><span className="text-xs text-ink-500">Ref: {next.bookingReference}</span></div></>
+          :<><h2 id="next-appointment-title" className="mt-2 text-xl font-semibold text-ink-900">No upcoming appointments</h2><p className="mt-2 max-w-xl text-sm leading-6 text-ink-600">Book a visit with a doctor to see your appointment details and status here.</p></>}
+        </div><span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent-50 text-2xl text-accent-700">▦</span></div>
+        <div className="mt-5 flex flex-wrap gap-2">{next?<Link href="/appointments" className="btn btn-secondary btn-sm">View appointment</Link>:<Link href="/book" className="btn btn-primary btn-sm">Book an appointment</Link>}<Link href="/appointments" className="btn btn-quiet btn-sm">Appointment history</Link></div>
       </section>
 
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-      {loading ? <p className="text-sm text-slate-500" role="status">Loading your healthcare summary…</p> : <>
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Upcoming visits" value={upcoming.length} note="Pending or confirmed appointments" />
-          <Metric label="Awaiting confirmation" value={pending} note="Requests with the care team" />
-          <Metric label="Completed visits" value={completed} note="Appointments marked completed" />
-          <Metric label="Total appointments" value={appointments.length} note="Your appointment history" />
+      <div className="grid gap-5 xl:grid-cols-2">
+        <section className="surface p-5 sm:p-6" aria-labelledby="quick-actions-title"><h2 id="quick-actions-title" className="text-lg font-semibold text-ink-900">Quick actions</h2>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              {href:"/book",icon:"⌕",title:"Find a doctor",desc:"Browse specialists and available times."},
+              {href:"/book",icon:"＋",title:"Book a visit",desc:"Start a new appointment request."},
+              {href:"/appointments",icon:"▤",title:"My appointments",desc:"Review or manage eligible visits."},
+              {href:"/notifications",icon:"◉",title:"Get updates",desc:"Read messages and care notifications."}
+            ].map(item=><Link key={item.title} href={item.href} className="group flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-accent-500 hover:bg-accent-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-700">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-50 text-lg text-accent-700">{item.icon}</span>
+              <span className="min-w-0 flex-1"><strong className="block text-sm text-ink-900">{item.title}</strong><span className="mt-1 block text-xs leading-5 text-ink-500">{item.desc}</span></span><span aria-hidden="true" className="text-ink-400 transition group-hover:translate-x-1">→</span>
+            </Link>)}
+          </div>
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
-          <article className="surface p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-teal-700">Next on your calendar</p><h2 className="mt-2 text-xl font-semibold text-[#103b3b]">Your next visit</h2></div>
-              <Link href="/appointments" className="text-sm font-semibold text-teal-800">All appointments →</Link>
-            </div>
-            {nextVisit ? <div className="mt-5 rounded-2xl border border-teal-100 bg-teal-50/70 p-5">
-              <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold capitalize text-teal-800">{nextVisit.status.replaceAll("_", " ")}</span><span className="text-xs text-slate-500">{nextVisit.bookingReference}</span></div>
-              <h3 className="mt-4 text-lg font-semibold text-[#103b3b]">{nextVisit.doctorName}</h3>
-              <p className="mt-1 text-sm text-teal-800">{nextVisit.specialization} · {nextVisit.department}</p>
-              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600"><span>▣ {formatDate(nextVisit.date)}</span><span>◷ {String(nextVisit.time).slice(0, 5)}</span></div>
-              <Link href="/appointments" className="btn btn-quiet mt-5">View appointment details</Link>
-            </div> : <div className="mt-5 rounded-2xl border border-dashed border-slate-300 p-8 text-center">
-              <span aria-hidden="true" className="text-3xl text-teal-700">▣</span><h3 className="mt-3 font-semibold text-[#103b3b]">No upcoming visits</h3><p className="mt-2 text-sm text-slate-500">When you request an appointment, its status and details will appear here.</p><Link href="/book" className="btn btn-primary mt-5">Find an appointment</Link>
-            </div>}
-          </article>
-
-          <article className="surface p-5 sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-teal-700">Quick actions</p><h2 className="mt-2 text-xl font-semibold text-[#103b3b]">What would you like to do?</h2>
-            <div className="mt-5 space-y-3">
-              <Link href="/book" className="flex min-h-16 items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/60"><span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg text-teal-800">＋</span><span className="flex-1"><strong className="block text-sm">Book a visit</strong><span className="mt-1 block text-xs text-slate-500">Choose a department, specialist and time.</span></span><span aria-hidden="true" className="text-slate-400">→</span></Link>
-              <Link href="/appointments" className="flex min-h-16 items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/60"><span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg text-teal-800">▣</span><span className="flex-1"><strong className="block text-sm">Manage appointments</strong><span className="mt-1 block text-xs text-slate-500">Review, reschedule or cancel eligible visits.</span></span><span aria-hidden="true" className="text-slate-400">→</span></Link>
-              <Link href="/notifications" className="flex min-h-16 items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-teal-300 hover:bg-teal-50/60"><span className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-lg text-teal-800">◉</span><span className="flex-1"><strong className="block text-sm">View notifications</strong><span className="mt-1 block text-xs text-slate-500">Check updates from your care team.</span></span><span aria-hidden="true" className="text-slate-400">→</span></Link>
-            </div>
-          </article>
+        <section className="surface p-5 sm:p-6" aria-labelledby="recent-notifications-title">
+          <div className="flex items-center justify-between gap-3"><div><h2 id="recent-notifications-title" className="text-lg font-semibold text-ink-900">Recent notifications</h2><p className="mt-1 text-xs text-ink-500">{unread? `${unread} unread update${unread===1?"":"s"}`:"Your latest care updates"}</p></div><Link href="/notifications" className="text-sm font-semibold text-accent-700 hover:underline">View all</Link></div>
+          {notifications.length?<ul className="mt-4 divide-y divide-slate-100">{notifications.slice(0,4).map(n=><li key={n.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+            <span aria-hidden="true" className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${n.readAt?"bg-slate-200":"bg-accent-600"}`}/>
+            <div className="min-w-0 flex-1"><p className="text-sm font-semibold text-ink-800">{n.title}</p>{n.body&&<p className="mt-1 line-clamp-2 text-xs leading-5 text-ink-500">{n.body}</p>}</div>
+            <time className="shrink-0 text-xs text-ink-400" dateTime={n.createdAt}>{new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short"}).format(new Date(n.createdAt))}</time>
+          </li>)}</ul>:<div className="mt-4 rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center"><p className="text-sm font-medium text-ink-700">No recent notifications</p><p className="mt-1 text-xs text-ink-500">Updates from your care team will appear here.</p></div>}
         </section>
-
-        <section className="surface overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5"><div><h2 className="font-semibold text-[#103b3b]">Recent appointment activity</h2><p className="mt-1 text-xs text-slate-500">Your latest requests and completed visits.</p></div><Link href="/appointments" className="text-sm font-semibold text-teal-800">View history →</Link></div>
-          {appointments.length ? <div className="divide-y divide-slate-100">{[...appointments].sort((a, b) => (b.date + String(b.time)).localeCompare(a.date + String(a.time))).slice(0, 4).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="text-sm font-semibold text-slate-800">{item.doctorName}</p><p className="mt-1 text-xs text-slate-500">{item.department} · {formatDate(item.date)}</p></div><div className="flex items-center gap-3"><span className="text-xs text-slate-500">{String(item.time).slice(0, 5)}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs capitalize text-slate-600">{item.status.replaceAll("_", " ")}</span></div></div>)}</div> : <p className="p-8 text-center text-sm text-slate-500">Your appointment activity will appear here after your first booking.</p>}
-        </section>
-      </>}
-      <p className="text-xs leading-6 text-slate-400">MediCare is not an emergency service. If you need urgent medical help, contact local emergency services or visit an emergency department.</p>
-    </div>
-  );
+      </div>
+    </>}
+    <p className="text-xs leading-5 text-ink-500">MediCare is not an emergency service. For urgent medical help, visit an emergency department.</p>
+  </main>;
 }
