@@ -11,8 +11,8 @@ const dateLabel = (value:string) => new Intl.DateTimeFormat("en-NG",{weekday:"sh
 const timeLabel = (value:string) => {
   const [h,m] = value.slice(0,5).split(":").map(Number);
   if (!Number.isFinite(h)||!Number.isFinite(m)) return value;
-  const d = new Date(); d.setHours(h,m,0,0);
-  return new Intl.DateTimeFormat("en-NG",{hour:"numeric",minute:"2-digit"}).format(d);
+  const suffix = h >= 12 ? "PM" : "AM";
+  return `${h % 12 || 12}:${String(m).padStart(2,"0")} ${suffix}`;
 };
 
 export default function PatientDashboard() {
@@ -51,7 +51,7 @@ export default function PatientDashboard() {
   const next = upcoming[0];
   const firstName = patient?.fullName?.trim().split(/\s+/)[0];
 
-  return <main className="mx-auto w-full max-w-7xl space-y-6">
+  return <div className="mx-auto w-full max-w-7xl space-y-6">
     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div><p className="text-xs font-bold uppercase tracking-[.16em] text-accent-700">Patient workspace</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink-900 sm:text-3xl">Hello{firstName?`, ${firstName}`:""}</h1>
@@ -98,5 +98,5 @@ export default function PatientDashboard() {
       </div>
     </>}
     <p className="text-xs leading-5 text-ink-500">MediCare is not an emergency service. For urgent medical help, visit an emergency department.</p>
-  </main>;
+  </div>;
 }
