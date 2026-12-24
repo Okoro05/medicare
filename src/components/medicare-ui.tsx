@@ -40,7 +40,7 @@ export function PageHeader({eyebrow,title,description,actions}:{eyebrow?:string;
 export function Field({label,error,hint,className="",...props}:InputHTMLAttributes<HTMLInputElement>&{label:string;error?:string;hint?:string}) {
   const id=props.id ?? props.name;
   return <div className={`grid gap-1.5 ${className}`}><label htmlFor={id} className="text-sm font-semibold text-ink-700">{label}{props.required&&<span className="ml-1 text-red-600" aria-hidden="true">*</span>}</label>
-    <input {...props} id={id} aria-invalid={Boolean(error)||props["aria-invalid"]} className={`min-h-11 w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-base text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:text-sm ${error?"border-red-400":"border-slate-300"} ${props.className??""}`}/>
+    <input {...props} id={id} aria-invalid={Boolean(error)||props["aria-invalid"]} className={`min-h-11 w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-base text-ink-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100 sm:text-sm ${error?"border-red-400":"border-slate-300"}`}/>
     {error?<p className="text-xs text-red-700" role="alert">{error}</p>:hint?<p className="text-xs text-ink-500">{hint}</p>:null}
   </div>;
 }
